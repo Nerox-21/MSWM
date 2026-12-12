@@ -365,6 +365,13 @@ button.pill:hover{background:#2f4a60}
 #uploader .u-drop.over{transform:scale(1.01)}
 #uploader .u-drop b{font-size:clamp(1.2rem,3.4vw,1.6rem);font-weight:800}
 #uploader .u-drop .k-sub{max-width:46ch;line-height:1.9;color:var(--m-mute)}
+.u-acct{margin-top:14px;padding:12px 16px;border-radius:16px;background:var(--m-surface);border:1px solid var(--m-line);font-size:.88rem;line-height:1.9;color:var(--m-mute);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.u-acct b{color:var(--m-text)}.u-acct.guest{border-color:rgba(255,180,84,.4);background:rgba(255,180,84,.07)}.u-acct button{padding:5px 16px;border-radius:99px;background:var(--m-amber);color:#2a1a00;font-weight:700;font-size:.82rem}.u-acct button.plain{background:var(--m-raise);color:var(--m-text)}
+.u-exp{color:var(--m-amber)!important;font-size:.78rem}
+#uAuth{position:fixed;inset:0;z-index:80;display:none;place-items:center;background:rgba(3,8,13,.65);padding:16px}#uAuth.on{display:grid}
+#uAuth .ua-box{width:min(400px,100%);background:#16293a;border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:20px;display:grid;gap:10px;color:#eaf1f5}
+#uAuth input{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:inherit;font:inherit}#uAuth input:focus{outline:none;border-color:#2ec4b6}
+#uAuth .ua-err{color:#ef5b5b;min-height:1.1em;font-size:.85rem}#uAuth .ua-row{display:flex;gap:10px}#uAuth .ua-row .k-btn{flex:1}#uAuth .ua-row .ok{background:#2ec4b6;color:#0f1e2b;font-weight:800}#uAuth a{color:#2ec4b6;font-size:.85rem}
 .ux-ico{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:var(--m-amber);color:#2a1a00;box-shadow:0 16px 32px -12px rgba(255,180,84,.55);transition:transform .2s}
 .ux-ico .ic{width:32px;height:32px}
 #uploader .u-drop:hover .ux-ico,#uploader .u-drop.over .ux-ico{transform:translateY(-3px)}
@@ -886,6 +893,12 @@ button:not(:disabled):active{transform:scale(.95)}
     </section>
   </main>
 </div>
+<div id="uAuth" role="dialog" aria-label="ورود به حساب"><div class="ua-box"><h3 id="uaTitle">ورود به حساب</h3>
+  <p class="k-sub">با حساب کاربری، فایل‌هایت پاک نمی‌شوند. این همان حساب ترید، همراه دانشجو و کانال روزانه است.</p>
+  <input id="uaUser" placeholder="نام کاربری (انگلیسی)" autocomplete="username" dir="ltr"><input id="uaPass" type="password" placeholder="رمز عبور (حداقل ۶ نویسه)" autocomplete="current-password" dir="ltr">
+  <div class="ua-err" id="uaErr"></div>
+  <div class="ua-row"><button id="uaGo" class="k-btn ok">ورود</button><button id="uaClose" class="k-btn">بستن</button></div>
+  <a href="#" id="uaSwitch">حساب نداری؟ ثبت‌نام</a></div></div>
 <div id="uploader" role="dialog" aria-label="آپلود فایل">
   <header class="ux-top">
     <button class="mx-ic" id="uBack" aria-label="بازگشت"><svg class="ic" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -905,6 +918,7 @@ button:not(:disabled):active{transform:scale(.95)}
         <div class="u-stat"><span id="uStat"></span><button class="k-btn" id="uCancel" style="padding:3px 14px">لغو</button></div>
       </div>
       <p class="k-msg" id="uMsg" role="alert"></p>
+      <div class="u-acct" id="uAcct"></div>
     </section>
     <section>
       <div class="mx-bar">
@@ -2227,16 +2241,55 @@ $('send').onsubmit = (e) => {
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const bytes = (n) => (n >= 1048576 ? fa(n / 1048576) + ' مگابایت' : fa(Math.max(1, Math.round(n / 1024))) + ' کیلوبایت');
   let hist = []; try { hist = JSON.parse(localStorage.getItem(LSU)) || []; } catch {}
+  const GUEST_DAYS = 7, TOKK = 'cc_trade_tok';
+  hist = hist.filter((x) => !x.exp || x.exp + 864e5 > Date.now()); // guest files are gone after their week (+ the night cleanup)
+  const urpc = (fn, a) => fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(a) }).then((r) => r.json());
+  const getTok = () => { try { return JSON.parse(localStorage.getItem(TOKK) || 'null'); } catch { return null; } };
+  let who = null, whoT = 0;
+  // Registered = a valid login token of the site's account system (same one trade / study / daily use)
+  async function checkWho(force) {
+    const tok = getTok(); if (!tok) { who = null; whoT = 0; drawAcct(); return null; }
+    if (!force && Date.now() - whoT < 300000) return who;
+    try { const r = await urpc('trade_load', { tok }); if (r && r.ok) who = r.username; else { who = null; if (r && r.error === 'auth') localStorage.removeItem(TOKK); } whoT = Date.now(); } catch { /* offline: keep what we knew */ }
+    drawAcct(); return who;
+  }
+  function drawAcct() {
+    const b = $('uAcct'); if (!b) return;
+    b.className = 'u-acct' + (who ? '' : ' guest');
+    b.innerHTML = who ? '<span>وارد شده‌ای: <b>' + esc(who) + '</b> · فایل‌هایت خودکار پاک نمی‌شوند.</span><button class="plain" data-ua="out">خروج</button>'
+      : '<span>وارد حساب نشده‌ای: فایل‌هایت <b>' + fa(GUEST_DAYS) + ' روز</b> بعد از آپلود خودکار پاک می‌شوند. با حساب کاربری فایل‌ها می‌مانند.</span><button data-ua="in">ورود / ثبت‌نام</button>';
+  }
+  $('uAcct').onclick = async (e) => {
+    const b = e.target.closest('[data-ua]'); if (!b) return;
+    if (b.dataset.ua === 'in') return uAuthOpen();
+    const tok = getTok(); try { if (tok) urpc('trade_logout', { tok }); } catch {} localStorage.removeItem(TOKK); who = null; drawAcct();
+  };
+  function uAuthOpen() {
+    let reg = false; const set = () => { $('uaTitle').textContent = reg ? 'ثبت‌نام' : 'ورود به حساب'; $('uaGo').textContent = reg ? 'ساخت حساب' : 'ورود'; $('uaSwitch').textContent = reg ? 'حساب داری؟ ورود' : 'حساب نداری؟ ثبت‌نام'; $('uaErr').textContent = ''; };
+    set(); $('uAuth').classList.add('on'); $('uaUser').focus();
+    const close = () => $('uAuth').classList.remove('on');
+    $('uaClose').onclick = close; $('uAuth').onclick = (e) => { if (e.target === $('uAuth')) close(); };
+    $('uaSwitch').onclick = (e) => { e.preventDefault(); reg = !reg; set(); };
+    $('uaGo').onclick = async () => {
+      $('uaErr').textContent = ''; $('uaGo').disabled = true;
+      try {
+        const r = await urpc(reg ? 'trade_register' : 'trade_login', { u: $('uaUser').value, p: $('uaPass').value });
+        if (!r || !r.ok) $('uaErr').textContent = (r && r.error) || 'خطا در ارتباط با سرور.';
+        else { localStorage.setItem(TOKK, JSON.stringify(r.token)); $('uaPass').value = ''; close(); await checkWho(true); msg('وارد شدی؛ از این به بعد فایل‌هایت پاک نمی‌شوند.'); }
+      } catch { $('uaErr').textContent = 'اتصال به سرور برقرار نشد. اینترنت یا فیلترشکن را بررسی کن.'; }
+      $('uaGo').disabled = false;
+    };
+  }
   let uc = null, busy = false, msgT = 0;
   const client = () => (uc = uc || supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY));
   const msg = (t) => { $('uMsg').textContent = t; clearTimeout(msgT); if (t) msgT = setTimeout(() => ($('uMsg').textContent = ''), 12000); };
   const persist = () => { try { localStorage.setItem(LSU, JSON.stringify(hist)); } catch {} };
 
   // Storage paths must be plain ASCII, so the stored name is simplified; the download link restores the real name
-  function pathFor(file) {
+  function pathFor(file, guest) {
     const ext = ((file.name.match(/\.[A-Za-z0-9]{1,8}$/) || [''])[0]).toLowerCase();
     const base = file.name.slice(0, file.name.length - ext.length).replace(/[^A-Za-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'file';
-    return crypto.randomUUID() + '/' + base + ext;
+    return guest ? 'g/' + crypto.randomUUID() + '-' + base + ext : crypto.randomUUID() + '/' + base + ext; // g/ = guest files (auto-deleted)
   }
   // The short link points back to this page (#f/code opens the file, #d/code downloads it)
   const base = () => location.href.split('#')[0];
@@ -2261,7 +2314,7 @@ $('send').onsubmit = (e) => {
     $('uList').innerHTML = hist.map((x, i) => `<div class="u-item" data-i="${i}">
       <div class="ui-top"><span class="ui-ext" style="--h:${hue(x.name)}" aria-hidden="true">${esc(extOf(x.name))}</span>
         <div class="ui-txt"><div class="u-name" title="${esc(x.name)}">${esc(x.name)}</div>
-        <div class="k-sub">${bytes(x.size)}، ${new Date(x.t).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' })}</div></div></div>
+        <div class="k-sub">${bytes(x.size)}، ${new Date(x.t).toLocaleString('fa-IR', { dateStyle: 'short', timeStyle: 'short' })}</div>${x.exp ? `<div class="k-sub u-exp">${x.exp > Date.now() ? '⏳ ' + fa(Math.max(1, Math.ceil((x.exp - Date.now()) / 864e5))) + ' روز تا پاک شدن' : '⏳ در حال پاک شدن'}</div>` : ''}</div></div>
       <div class="ui-link"><input class="u-link" readonly value="${esc(link(x))}" aria-label="لینک فایل"><button class="ui-copy" data-a="copy">کپی لینک</button></div>
       <div class="ui-more">
         <button data-a="dl">کپی لینک دانلود</button>
@@ -2308,13 +2361,14 @@ $('send').onsubmit = (e) => {
     if (typeof supabase === 'undefined') { msg('کتابخانه Supabase بارگذاری نشد. اینترنت یا فیلترشکن را بررسی کنید.'); return; }
     busy = true; cancelled = false; msg('');
     $('uDrop').style.opacity = .5;
+    const guest = !(await checkWho(false));
     let ok = 0;
     for (const [n, file] of files.entries()) {
       if (file.size > MAX_MB * 1048576) { msg('«' + file.name + '» بزرگ‌تر از ' + fa(MAX_MB) + ' مگابایت است.'); continue; }
       const tag = files.length > 1 ? '(' + fa(n + 1) + ' از ' + fa(files.length) + ') ' : '';
       bar(0, tag + 'در حال آپلود «' + file.name + '» — ۰٪');
       try {
-        const path = pathFor(file), bucket = client().storage.from(BUCKET);
+        const path = pathFor(file, guest), bucket = client().storage.from(BUCKET);
         try {
           await xhrUpload(path, file,
             (l, t) => bar(l / t * 100, tag + fa(Math.round(l / t * 100)) + '٪ — ' + bytes(l) + ' از ' + bytes(t)),
@@ -2331,7 +2385,7 @@ $('send').onsubmit = (e) => {
         }
         const url = bucket.getPublicUrl(path).data.publicUrl, dl = bucket.getPublicUrl(path, { download: file.name }).data.publicUrl;
         await sleep(500); // let the "building the link" message be seen
-        hist.unshift({ name: file.name, size: file.size, url, dl, t: Date.now() });
+        hist.unshift({ name: file.name, size: file.size, url, dl, t: Date.now(), exp: guest ? Date.now() + GUEST_DAYS * 864e5 : 0 });
         // Tell the admins (Telegram) about this upload; harmless if bot-setup.sql was not run
         (async () => {
           const body = { p_name: file.name, p_size: file.size, p_url: url, p_by: ($('name').value || localStorage.getItem('cc-name') || '').trim().slice(0, 60) };
@@ -2380,10 +2434,10 @@ $('send').onsubmit = (e) => {
     catch { const inp = item.querySelector('.u-link'); inp.value = text; inp.select(); msg('لینک را کپی کنید.'); }
   };
   $('uClear').onclick = () => { hist = []; persist(); render(); };
-  $('openUploader').onclick = () => { $('uploader').classList.add('open'); render(); };
+  $('openUploader').onclick = () => { $('uploader').classList.add('open'); render(); drawAcct(); checkWho(false); };
   $('uBack').onclick = () => $('uploader').classList.remove('open');
   addEventListener('keydown', (e) => { if (e.key === 'Escape') $('uploader').classList.remove('open'); });
-  render();
+  render(); drawAcct(); checkWho(false);
 })();
 
 // ---------- Music explore ----------
