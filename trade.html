@@ -623,7 +623,7 @@ const Market = (function () {
     ts = ts || Date.now(); vol = vol || 0;
     const bump = (arr, size) => {
       const t = Math.floor(ts / size) * size; let c = arr[arr.length - 1];
-      if (!c || c.t < t) { c = { t, o: c ? c.c : p, h: p, l: p, c: p, v: 0 }; arr.push(c); if (arr.length > 12000) arr.shift(); }
+      if (!c || c.t < t) { c = { t, o: c ? c.c : p, h: p, l: p, c: p, v: 0 }; arr.push(c); if (arr.length > 30000) arr.shift(); }
       if (c.t > t) return;                    // a late trade of an older candle: ignore
       c.c = p; c.h = Math.max(c.h, p); c.l = Math.min(c.l, p); c.v += vol;
     };
@@ -657,7 +657,7 @@ const Market = (function () {
   const SIG_H = 0.0055;                        // typical 1-hour move of the made-up price (0.55 %)
   function initSim(saved) {
     mode = 'sim'; label = 'آزمایشی'; last = saved || A.price; H = []; D = []; Q = [];
-    const R = rng(20261024 + ASSETS.indexOf(A) * 7919), N = 9600, closes = new Array(N); closes[N - 1] = last;
+    const R = rng(20261024 + ASSETS.indexOf(A) * 7919), N = 24000, closes = new Array(N); closes[N - 1] = last;
     for (let i = N - 2; i >= 0; i--) closes[i] = closes[i + 1] / Math.exp(gauss(R) * SIG_H * (0.6 + 1.1 * Math.abs(Math.sin(i / 240))));
     const now = Math.floor(Date.now() / HOUR) * HOUR;
     for (let i = 0; i < N; i++) {
@@ -1508,7 +1508,7 @@ const Market = (function () {
     if (key === sigMarkSig) return; sigMarkSig = key;
     sigIds.forEach((id) => chart.removeOverlay({ id })); sigIds = [];
     if (!o.on) return;
-    const cs = closedOf(all), L = sigCompute(cs, o), show = L.slice(-60);
+    const cs = closedOf(all), L = sigCompute(cs, o), show = L.slice(-150);
     show.forEach((g) => { const k = cs[g.i], id = chart.createOverlay({ name: 'cc_sig', points: [{ timestamp: g.t, value: g.side === 'long' ? k.l : k.h }], lock: true, extendData: { side: g.side } }); if (id) sigIds.push(id); });
     const lg = L[L.length - 1];                                                  // tell me once when a new signal appears on the newest closed candle
     if (lg && lg.i === cs.length - 1) { const nk = cfg.tf + '|' + lg.t + '|' + lg.side; if (sigLastNotified && sigLastNotified !== nk) toast((lg.side === 'long' ? 'سیگنال خرید' : 'سیگنال فروش') + ' (' + cfg.tf + '): ' + P(lg.entry), 'ok'); sigLastNotified = nk; }
@@ -1537,6 +1537,7 @@ const Market = (function () {
       if (!st.n) h += '<div>سیگنال کامل‌شده‌ای نیست؛ تایم‌فریم یا تنظیمات را عوض کن.</div>';
       else h += '<div class="sgg"><span>تعداد سیگنال<b>' + st.n + '</b></span><span>درصد موفقیت<b>' + (st.rate * 100).toFixed(0) + '٪</b></span><span>میانگین هر معامله<b dir="ltr">' + (st.avg >= 0 ? '+' : '') + st.avg.toFixed(2) + ' R</b></span><span>جمع کل<b dir="ltr">' + (st.tot >= 0 ? '+' : '') + st.tot.toFixed(1) + ' R</b></span><span>بدترین باخت پشت‌سرهم<b>' + st.maxLoss + '</b></span></div>' +
         '<div class="sgn">برای سربه‌سر شدن باید حدود ' + (be * 100).toFixed(0) + '٪ موفقیت داشته باشد (کارمزد ۰٫۰۴٪ هر طرف حساب شده). R یعنی واحد ریسک: ' + (st.avg > 0 ? 'روی این بازه مثبت بوده، ولی نمونه کوچک است و ممکن است اتفاقی باشد.' : 'روی این بازه منفی یا صفر بوده.') + '</div>';
+      const rc = L.filter((g) => g.i >= cs.length - 100).length; h += '<div class="sgn">در ۱۰۰ کندل آخر: <b>' + rc + '</b> سیگنال</div>';
       const lg = L[L.length - 1]; if (lg) h += '<div class="sgn">آخرین سیگنال: <b>' + (lg.side === 'long' ? 'خرید' : 'فروش') + '</b> در ' + P(lg.entry) + ' · حد ضرر ' + P(lg.sl) + ' · حد سود ' + P(lg.tp) + (lg.res === 'open' ? ' (هنوز باز)' : '') + '</div>';
       h += '</div>'; $('sgR').innerHTML = h;
     };
@@ -1547,11 +1548,11 @@ const Market = (function () {
 
 
   // ----- signal 2: several timeframes together (trend of the bigger charts + pullback entry here + a look at the smaller chart) -----
-  const S2D = { on: false, min: 60, tpR: 2, hold: 60 };
+  const S2D = { on: false, min: 60, tpR: 2, hold: 60, sens: 0.5 };
   const S2 = () => Object.assign({}, S2D, cfg.sig2 || {});
   const UP1 = { '15m': '1h', '1h': '4h', '2h': '1d', '4h': '1d', '1d': '1w' }, UP2 = { '15m': '4h', '1h': '1d', '2h': '1w', '4h': '1w' }, LOWT = { '1h': '15m', '2h': '1h', '4h': '1h', '1d': '4h', '1w': '1d' };
   function s2Prep(tf) {                                                           // closed candles of another timeframe + its two EMAs
-    if (!tf) return null; const arr = closedOf(M.candles(tf), tf); if (arr.length < 60) return null;
+    if (!tf) return null; const arr = closedOf(M.candles(tf), tf); if (arr.length < 57) return null;
     const cl = arr.map((x) => x.c); return { ms: TFMS[tf], arr, f: sEma(cl, 21), s: sEma(cl, 55), p: -1, tf };
   }
   function s2At(h, T) {                                                           // trend of that timeframe as it was when time T came (+1 up, -1 down, 0 unclear); T only moves forward
@@ -1569,12 +1570,12 @@ const Market = (function () {
       const T = cs[i].t + ms, k = cs[i], A = atr[i], t1 = s2At(h1, T), t2 = s2At(h2, T), tl = s2Low(lw, T); if (A == null || e55[i] == null || rsi[i] == null || rsi[i - 1] == null) continue;
       const trend = e21[i] > e55[i] ? 1 : e21[i] < e55[i] ? -1 : 0; if (!trend) continue;
       const side = trend === 1 ? 'long' : 'short', rng = k.h - k.l || 1e-9;
-      const touch = side === 'long' ? k.l <= e21[i] + 0.15 * A && k.c > e21[i] && k.c > k.o && rsi[i] > rsi[i - 1] && rsi[i] < 68 : k.h >= e21[i] - 0.15 * A && k.c < e21[i] && k.c < k.o && rsi[i] < rsi[i - 1] && rsi[i] > 32;
+      const touch = side === 'long' ? k.l <= e21[i] + o.sens * A && k.c > e21[i] && k.c > k.o && rsi[i] > rsi[i - 1] && rsi[i] < 72 : k.h >= e21[i] - o.sens * A && k.c < e21[i] && k.c < k.o && rsi[i] < rsi[i - 1] && rsi[i] > 28;
       if (!touch) continue; if (t1 === -trend) continue; if (lastSide === side && i - lastI < 5) continue;
       const why = ['روند همین نمودار ' + (trend === 1 ? 'صعودی' : 'نزولی') + ' است (EMA21 ' + (trend === 1 ? 'بالای' : 'پایین') + ' EMA55) و قیمت به EMA21 برگشته و پس زده شده'];
-      let sc = 25; if (t1 === trend) { sc += 25; why.push('تایم‌فریم ' + TFN[UP1[tf]] + ' هم‌جهت است'); } if (t2 === trend) { sc += 15; why.push('تایم‌فریم ' + TFN[UP2[tf]] + ' هم‌جهت است'); } if (tl === trend) { sc += 15; why.push('تایم‌فریم کوچک‌تر (' + TFN[LOWT[tf]] + ') هم‌جهت است'); }
+      let sc = 25, av = 45; if (t1 != null) av += 25; if (t2 != null) av += 15; if (tl != null) av += 15; if (t1 === trend) { sc += 25; why.push('تایم‌فریم ' + TFN[UP1[tf]] + ' هم‌جهت است'); } if (t2 === trend) { sc += 15; why.push('تایم‌فریم ' + TFN[UP2[tf]] + ' هم‌جهت است'); } if (tl === trend) { sc += 15; why.push('تایم‌فریم کوچک‌تر (' + TFN[LOWT[tf]] + ') هم‌جهت است'); }
       const q = side === 'long' ? (k.c - k.l) / rng : (k.h - k.c) / rng; if (q >= 0.65) { sc += 10; why.push('کندل با قدرت بسته شده'); } const va = vol(i); if (va > 0 && k.v > 1.2 * va) { sc += 10; why.push('حجم بالاتر از میانگین'); }
-      if (sc < o.min) continue;
+      sc = Math.round(sc / av * 100); if (sc < o.min) continue;
       const w = cs.slice(Math.max(0, i - 5), i + 1); let sl = side === 'long' ? Math.min(...w.map((x) => x.l)) - 0.2 * A : Math.max(...w.map((x) => x.h)) + 0.2 * A; const e = k.c;
       let risk = Math.abs(e - sl); if (risk < 0.8 * A) { risk = 0.8 * A; sl = side === 'long' ? e - risk : e + risk; } if (risk > 3 * A) continue;
       out.push({ i, t: k.t, side, entry: e, zone: [e21[i], e], sl, tp: side === 'long' ? e + o.tpR * risk : e - o.tpR * risk, rWin: o.tpR, score: Math.min(100, sc), why }); lastI = i; lastSide = side;
@@ -1588,12 +1589,12 @@ const Market = (function () {
   let s2Sig = '', s2Ids = [], s2Notified = '';
   function syncSignals2(all) {
     const o = S2(); if (!chart) return;
-    const key = o.on ? [cfg.tf, M.mode, o.min, o.tpR, o.hold, all.length].join('|') : 'off';
+    const key = o.on ? [cfg.tf, M.mode, o.min, o.tpR, o.hold, o.sens, all.length].join('|') : 'off';
     if (key === s2Sig) return; s2Sig = key;
     s2Ids.forEach((id) => chart.removeOverlay({ id })); s2Ids = [];
     if (!o.on) return;
     const cs = closedOf(all), L = s2Compute(cfg.tf, cs, o), add = (cfg_) => { const id = chart.createOverlay(cfg_); if (id) s2Ids.push(id); };
-    L.slice(-40).forEach((g) => { const k = cs[g.i]; add({ name: 'cc_sig', points: [{ timestamp: g.t, value: g.side === 'long' ? k.l : k.h }], lock: true, extendData: { side: g.side, label: (g.side === 'long' ? 'BUY ' : 'SELL ') + g.score } }); });
+    L.slice(-150).forEach((g) => { const k = cs[g.i]; add({ name: 'cc_sig', points: [{ timestamp: g.t, value: g.side === 'long' ? k.l : k.h }], lock: true, extendData: { side: g.side, label: (g.side === 'long' ? 'BUY ' : 'SELL ') + g.score } }); });
     const lg = L[L.length - 1];
     if (lg && lg.res === 'open') {                                               // the newest signal is still running: draw entry, stop and target on the chart
       const ln = (v, col, lab, dash) => add({ name: 'tradeLine', points: [{ timestamp: cs[cs.length - 1].t, value: v }], lock: true, extendData: { color: col, label: lab, dash } });
@@ -1605,13 +1606,14 @@ const Market = (function () {
     const o = S2(), num = (id, lab, v, mn, mx, st) => '<label class="sgf">' + lab + '<input id="' + id + '" type="number" value="' + v + '" min="' + mn + '" max="' + mx + '" step="' + (st || 1) + '"></label>';
     const body = '<div class="note" style="font-size:.78rem;color:var(--mut);margin-bottom:8px">فقط برای آزمایش است، نه توصیه‌ی معامله. این روش روند چند تایم‌فریم را با هم می‌سنجد و فقط وقتی قیمت در جهت روند به EMA21 برگردد و پس زده شود سیگنال می‌دهد.</div>' +
       '<label class="sgf"><span><input type="checkbox" id="s2On"' + (o.on ? ' checked' : '') + '> نمایش سیگنال ۲ روی نمودار</span></label>' +
-      '<div class="sgrow">' + num('s2Min', 'حداقل امتیاز (۳۰ تا ۱۰۰)', o.min, 30, 100, 5) + num('s2Tp', 'حد سود (× ریسک)', o.tpR, 1, 6, 0.5) + num('s2H', 'حداکثر نگهداری (کندل)', o.hold, 5, 300, 5) + '</div><div id="s2R"></div>';
+      '<div class="sgrow">' + num('s2Min', 'حداقل امتیاز (۳۰ تا ۱۰۰)', o.min, 30, 100, 5) + num('s2Tp', 'حد سود (× ریسک)', o.tpR, 1, 6, 0.5) + num('s2H', 'حداکثر نگهداری (کندل)', o.hold, 5, 300, 5) + '<label class="sgf">حساسیت ورود<select id="s2S"><option value="0.25"' + (o.sens === 0.25 ? ' selected' : '') + '>کم (سیگنال کمتر، دقیق‌تر)</option><option value="0.5"' + (o.sens === 0.5 ? ' selected' : '') + '>متوسط</option><option value="1"' + (o.sens === 1 ? ' selected' : '') + '>زیاد (سیگنال بیشتر)</option></select></label></div><div id="s2R"></div>';
     dlg('سیگنال ۲ · چند تایم‌فریم', body, [{ label: 'بستن', cls: 'ghost' }]);
-    const read = () => { const v = (id, d, mn, mx) => { const n = parseFloat($(id).value); return isFinite(n) ? Math.min(mx, Math.max(mn, n)) : d; }; cfg.sig2 = { on: $('s2On').checked, min: v('s2Min', o.min, 30, 100), tpR: v('s2Tp', o.tpR, 1, 6), hold: v('s2H', o.hold, 5, 300) }; saveCfg(); $('sig2Btn').classList.toggle('on', !!cfg.sig2.on); };
+    const read = () => { const v = (id, d, mn, mx) => { const n = parseFloat($(id).value); return isFinite(n) ? Math.min(mx, Math.max(mn, n)) : d; }; cfg.sig2 = { on: $('s2On').checked, min: v('s2Min', o.min, 30, 100), tpR: v('s2Tp', o.tpR, 1, 6), hold: v('s2H', o.hold, 5, 300), sens: parseFloat($('s2S').value) || 0.5 }; saveCfg(); $('sig2Btn').classList.toggle('on', !!cfg.sig2.on); };
     const res = () => {
       read(); const q = S2(), cs = closedOf(M.candles(cfg.tf)), L = s2Compute(cfg.tf, cs, q), st = sigStats(L), nw = L.now, be = 1 / (1 + q.tpR);
       let h = '<div class="sgst"><b>وضعیت الان (' + TFN[cfg.tf] + ')</b><div class="sgg"><span>همین نمودار<b>' + TRN(nw.cur) + '</b></span>' + (nw.up1 ? '<span>' + TFN[nw.up1] + '<b>' + TRN(nw.t1) + '</b></span>' : '') + (nw.up2 ? '<span>' + TFN[nw.up2] + '<b>' + TRN(nw.t2) + '</b></span>' : '') + (nw.lw ? '<span>' + TFN[nw.lw] + ' (کوچک‌تر)<b>' + TRN(nw.tl) + '</b></span>' : '') + '</div>';
-      const lg = L[L.length - 1];
+      const lg = L[L.length - 1], rc = L.filter((g) => g.i >= cs.length - 100).length;
+      h += '<div class="sgn">در ۱۰۰ کندل آخر: <b>' + rc + '</b> سیگنال' + (rc ? '' : ' (اگر روی تایم‌فریم بزرگ سیگنالی نمی‌بینی، حساسیت یا حداقل امتیاز را کمتر کن)') + '</div>';
       if (lg && lg.i === cs.length - 1) h += '<div class="sgn" style="color:var(--tx)"><b>' + (lg.side === 'long' ? 'خرید' : 'فروش') + '</b> روی کندلی که تازه بسته شد · امتیاز ' + lg.score + ' از ۱۰۰</div>';
       else h += '<div class="sgn">روی آخرین کندل بسته‌شده سیگنالی نیست. منتظر ' + (nw.cur === 1 ? 'برگشت قیمت به EMA21 و پس زده شدن (برای خرید)' : nw.cur === -1 ? 'برگشت قیمت به EMA21 و پس زده شدن (برای فروش)' : 'روشن شدن روند') + ' باش.</div>';
       if (lg) { h += '<div class="sgn"><b>آخرین سیگنال: ' + (lg.side === 'long' ? 'خرید' : 'فروش') + '</b>' + (lg.res === 'open' ? ' (هنوز باز)' : lg.res === 'win' ? ' (به حد سود رسید)' : lg.res === 'loss' ? ' (حد ضرر خورد)' : ' (با زمان بسته شد)') + '<br>منطقه‌ی ورود: ' + P(Math.min(lg.zone[0], lg.zone[1])) + ' تا ' + P(Math.max(lg.zone[0], lg.zone[1])) + ' · ورود بازار: <b>' + P(lg.entry) + '</b><br>حد ضرر: ' + P(lg.sl) + ' · حد سود: ' + P(lg.tp) + ' · امتیاز ' + lg.score + '<br>چرا: ' + lg.why.join('؛ ') + '</div>'; }
