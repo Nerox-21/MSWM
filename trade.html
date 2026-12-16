@@ -93,6 +93,11 @@ svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke
 #dlg.on{display:grid}
 #dlg .box{width:min(440px,100%);max-height:86vh;display:flex;flex-direction:column;background:#1e222d;border:1px solid var(--line);border-radius:18px;padding:18px}
 #dlg .box{position:relative}#dlg h3{margin-bottom:10px;font-size:1rem;padding-inline-end:30px}
+#dlg .sgf{display:flex;flex-direction:column;gap:3px;margin-bottom:8px;font-size:.8rem;color:var(--mut)}#dlg .sgf input[type=number],#dlg .sgf select{background:#131722;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--tx);font:inherit}
+#dlg .sgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+#dlg .sgst{margin-top:6px;padding:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);font-size:.8rem;display:flex;flex-direction:column;gap:6px}
+#dlg .sgg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px}#dlg .sgg span{display:flex;flex-direction:column;color:var(--mut);font-size:.72rem}#dlg .sgg b{color:var(--tx);font-size:.95rem}
+#dlg .sgw{color:#ffb454}#dlg .sgn{color:var(--mut);font-size:.74rem}
 #dlgX{position:absolute;top:12px;inset-inline-end:14px;width:28px;height:28px;border-radius:8px;font-size:20px;line-height:1;color:var(--mut)}#dlgX:hover{color:var(--tx);background:rgba(255,255,255,.07)}
 .tabs2{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:8px}.tabs2 button{padding:6px 2px;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px}.tabs2 button.on{color:var(--tx);border-color:var(--tx)}
 .rw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0}.rw>label{color:var(--tx);font-size:.86rem}
@@ -350,6 +355,7 @@ td [data-review]{border:1px solid var(--line);background:var(--field);color:var(
       <span class="vr"></span>
       <button id="ctBtn" data-pop title="نوع نمودار"><span id="ctName">شمع توپر</span></button>
       <button id="indBtn" title="افزودن اندیکاتور">اندیکاتورها</button>
+      <button id="sigBtn" title="سیگنال خودکار (فقط برای آزمایش)">سیگنال</button>
       <span class="sp"></span>
       <button id="btnLog" title="مقیاس لگاریتمی قیمت">log</button><button id="btnPct" title="مقیاس درصدی">٪</button><button id="yAuto" title="برگرداندن جابه‌جایی و زوم عمودی به حالت خودکار">خودکار</button>
       <span class="vr"></span>
@@ -927,7 +933,7 @@ const Market = (function () {
   // ---------- chart (KLineCharts library, file: klinecharts.min.js) ----------
   const KC = window.klinecharts;
   const host = $('kl'), pchart = $('pChart');
-  let chart = null, lastSig = '', lastLen = 0, lastT = 0, tradeSig = '', tradeIds = [];
+  let chart = null, lastSig = '', lastLen = 0, lastT = 0, tradeSig = '', tradeIds = [], sigMarkSig = '', sigIds = [];
   const yv = { off: 0, scale: 1, from: 0, to: 1 };              // vertical view: shift, zoom and the range shown right now
   const FONT = 'Vazirmatn,Tahoma,sans-serif';
   const TFMS = { '1h': 3600e3, '2h': 7200e3, '4h': 14400e3, '1d': 86400e3, '1w': 604800e3 };
@@ -1158,6 +1164,17 @@ const Market = (function () {
         lbl(left + 4, a.y + (slY > a.y ? -3 : 3), (tp > entry ? 'LONG' : 'SHORT') + '  R:R ' + rr.toFixed(2), '#4da3ff', slY > a.y ? 'bottom' : 'top')
       ];
     } }, base));
+    // buy / sell arrow drawn under or over a candle by the signal tool
+    KC.registerOverlay({
+      name: 'cc_sig', totalStep: 2, lock: true, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: false,
+      createPointFigures: ({ coordinates, overlay }) => {
+        if (!coordinates.length) return []; const c = coordinates[0], x = overlay.extendData || {}, lg = x.side === 'long', col = lg ? '#26a69a' : '#ef5350', d = lg ? 1 : -1, y0 = c.y + d * 8;
+        return [
+          { type: 'polygon', attrs: { coordinates: [{ x: c.x, y: y0 }, { x: c.x - 6, y: y0 + d * 11 }, { x: c.x + 6, y: y0 + d * 11 }] }, styles: { style: 'fill', color: col }, ignoreEvent: true },
+          { type: 'text', attrs: { x: c.x, y: y0 + d * 13, text: lg ? 'خرید' : 'فروش', align: 'center', baseline: lg ? 'top' : 'bottom' }, styles: { color: col, backgroundColor: 'transparent', borderSize: 0, size: 10 }, ignoreEvent: true }
+        ];
+      }
+    });
     // a dashed price line with a label: used for my positions and orders
     KC.registerOverlay({
       name: 'tradeLine', totalStep: 2, lock: true, needDefaultPointFigure: false, needDefaultXAxisFigure: false, needDefaultYAxisFigure: true,
@@ -1434,6 +1451,82 @@ const Market = (function () {
     const s = drawings.find((d) => d.id === selId); if (s) { s.color = c; chart.overrideOverlay({ id: s.id, styles: ovStyle(c) }); saveDraw(); }
   }
 
+  // ----- automatic signals (for testing only: simple rules + a back-test on the candles of this chart) -----
+  const SIGD = { on: false, strat: 'ema', fast: 20, slow: 50, rsiN: 14, brkN: 20, slM: 1.5, tpM: 3, hold: 60 };
+  const SG = () => Object.assign({}, SIGD, cfg.sig || {});
+  const SIG_STRAT = { ema: 'تقاطع دو میانگین (EMA)', rsi: 'بازگشت RSI از اشباع', brk: 'شکست سقف و کف N کندل' };
+  const SIG_FEE = 0.0004;                                                         // 0.04 % per side, like a futures taker fee
+  function sEma(v, n) { const k = 2 / (n + 1), o = new Array(v.length).fill(null); let e = null; for (let i = 0; i < v.length; i++) { if (i < n - 1) continue; if (e == null) { let sm = 0; for (let j = i - n + 1; j <= i; j++) sm += v[j]; e = sm / n; } else e = v[i] * k + e * (1 - k); o[i] = e; } return o; }
+  function sRsi(c, n) { const o = new Array(c.length).fill(null); if (c.length <= n) return o; let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; if (d > 0) g += d; else l -= d; } g /= n; l /= n; o[n] = l === 0 ? 100 : 100 - 100 / (1 + g / l); for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; o[i] = l === 0 ? 100 : 100 - 100 / (1 + g / l); } return o; }
+  function sAtr(a, n) { const o = new Array(a.length).fill(null); let t = null; for (let i = 1; i < a.length; i++) { const tr = Math.max(a[i].h - a[i].l, Math.abs(a[i].h - a[i - 1].c), Math.abs(a[i].l - a[i - 1].c)); if (i < n) { t = (t || 0) + tr; if (i === n - 1) { t /= n; o[i] = t; } } else { t = (t * (n - 1) + tr) / n; o[i] = t; } } return o; }
+  function sigCompute(cs, o) {                                                    // cs: closed candles only
+    const c = cs.map((x) => x.c), atr = sAtr(cs, 14), out = [];
+    const add = (i, side) => { const a = atr[i]; if (a == null || !isFinite(a) || a <= 0) return; const e = cs[i].c, sl = side === 'long' ? e - o.slM * a : e + o.slM * a, tp = side === 'long' ? e + o.tpM * a : e - o.tpM * a; out.push({ i, t: cs[i].t, side, entry: e, sl, tp, atr: a }); };
+    if (o.strat === 'ema') { const f = sEma(c, o.fast), s = sEma(c, o.slow); for (let i = 1; i < cs.length; i++) { if (f[i] == null || s[i] == null || f[i - 1] == null || s[i - 1] == null) continue; if (f[i - 1] <= s[i - 1] && f[i] > s[i]) add(i, 'long'); else if (f[i - 1] >= s[i - 1] && f[i] < s[i]) add(i, 'short'); } }
+    else if (o.strat === 'rsi') { const r = sRsi(c, o.rsiN); for (let i = 1; i < cs.length; i++) { if (r[i] == null || r[i - 1] == null) continue; if (r[i - 1] < 30 && r[i] >= 30) add(i, 'long'); else if (r[i - 1] > 70 && r[i] <= 70) add(i, 'short'); } }
+    else { const n = o.brkN; for (let i = n; i < cs.length; i++) { let hi = -Infinity, lo = Infinity; for (let j = i - n; j < i; j++) { hi = Math.max(hi, cs[j].h); lo = Math.min(lo, cs[j].l); } if (cs[i].c > hi && cs[i - 1].c <= hi) add(i, 'long'); else if (cs[i].c < lo && cs[i - 1].c >= lo) add(i, 'short'); } }
+    // what happened after each signal: stop, target, or neither within the holding limit (the stop wins when one candle touches both)
+    out.forEach((g) => {
+      const risk = Math.abs(g.entry - g.sl), fee = 2 * SIG_FEE * g.entry / risk; g.res = 'open';
+      for (let j = g.i + 1; j < cs.length && j <= g.i + o.hold; j++) {
+        const k = cs[j], hitSl = g.side === 'long' ? k.l <= g.sl : k.h >= g.sl, hitTp = g.side === 'long' ? k.h >= g.tp : k.l <= g.tp;
+        if (hitSl) { g.res = 'loss'; g.r = -1 - fee; break; }
+        if (hitTp) { g.res = 'win'; g.r = o.tpM / o.slM - fee; break; }
+        if (j === g.i + o.hold) { const pr = g.side === 'long' ? k.c - g.entry : g.entry - k.c; g.res = 'time'; g.r = pr / risk - fee; }
+      }
+    });
+    return out;
+  }
+  function sigStats(L) {
+    const d = L.filter((g) => g.res !== 'open'), w = d.filter((g) => g.r > 0), tot = d.reduce((a, g) => a + g.r, 0);
+    let streak = 0, mx = 0; d.forEach((g) => { if (g.r <= 0) { streak++; mx = Math.max(mx, streak); } else streak = 0; });
+    return { n: d.length, wins: w.length, rate: d.length ? w.length / d.length : 0, avg: d.length ? tot / d.length : 0, tot, maxLoss: mx, open: L.length - d.length };
+  }
+  const closedOf = (all) => { const ms = TFMS[cfg.tf] || 0, now = Date.now(); return all.filter((x) => x.t + ms <= now); };
+  let sigLastNotified = '';
+  function syncSignals(all) {
+    const o = SG(); if (!chart) return;
+    const key = o.on ? [cfg.tf, M.mode, o.strat, o.fast, o.slow, o.rsiN, o.brkN, o.slM, o.tpM, o.hold, all.length].join('|') : 'off';
+    if (key === sigMarkSig) return; sigMarkSig = key;
+    sigIds.forEach((id) => chart.removeOverlay({ id })); sigIds = [];
+    if (!o.on) return;
+    const cs = closedOf(all), L = sigCompute(cs, o), show = L.slice(-60);
+    show.forEach((g) => { const k = cs[g.i], id = chart.createOverlay({ name: 'cc_sig', points: [{ timestamp: g.t, value: g.side === 'long' ? k.l : k.h }], lock: true, extendData: { side: g.side } }); if (id) sigIds.push(id); });
+    const lg = L[L.length - 1];                                                  // tell me once when a new signal appears on the newest closed candle
+    if (lg && lg.i === cs.length - 1) { const nk = cfg.tf + '|' + lg.t + '|' + lg.side; if (sigLastNotified && sigLastNotified !== nk) toast((lg.side === 'long' ? 'سیگنال خرید' : 'سیگنال فروش') + ' (' + cfg.tf + '): ' + P(lg.entry), 'ok'); sigLastNotified = nk; }
+    else if (!sigLastNotified) sigLastNotified = 'seen';
+  }
+  function sigDialog() {
+    const o = SG(), num = (id, lab, v, mn, mx, st) => '<label class="sgf">' + lab + '<input id="' + id + '" type="number" value="' + v + '" min="' + mn + '" max="' + mx + '" step="' + (st || 1) + '"></label>';
+    const body = '<div class="note" style="font-size:.78rem;color:var(--mut);margin-bottom:8px">فقط برای آزمایش و یادگیری است، نه توصیه‌ی معامله. قانون‌ها ساده‌اند و نتیجه‌ی گذشته تضمینی برای آینده نیست.</div>' +
+      '<label class="sgf"><span><input type="checkbox" id="sgOn"' + (o.on ? ' checked' : '') + '> نمایش سیگنال‌ها روی نمودار</span></label>' +
+      '<label class="sgf">روش<select id="sgS">' + Object.keys(SIG_STRAT).map((k) => '<option value="' + k + '"' + (o.strat === k ? ' selected' : '') + '>' + SIG_STRAT[k] + '</option>').join('') + '</select></label>' +
+      '<div id="sgP"></div>' +
+      '<div class="sgrow">' + num('sgSl', 'حد ضرر (× ATR)', o.slM, 0.5, 10, 0.5) + num('sgTp', 'حد سود (× ATR)', o.tpM, 0.5, 20, 0.5) + num('sgH', 'حداکثر نگهداری (کندل)', o.hold, 5, 300, 5) + '</div>' +
+      '<div id="sgR"></div>';
+    dlg('سیگنال خودکار', body, [{ label: 'بستن', cls: 'ghost' }]);
+    const pars = () => { const s = $('sgS').value; $('sgP').innerHTML = s === 'ema' ? '<div class="sgrow">' + num('sgF', 'EMA سریع', o.fast, 2, 100) + num('sgW', 'EMA کند', o.slow, 3, 300) + '</div>' : s === 'rsi' ? '<div class="sgrow">' + num('sgN', 'دوره‌ی RSI', o.rsiN, 2, 50) + '</div>' : '<div class="sgrow">' + num('sgB', 'تعداد کندل', o.brkN, 3, 200) + '</div>'; };
+    const read = () => {
+      const v = (id, d, mn, mx) => { const e = $(id); if (!e) return d; const n = parseFloat(e.value); return isFinite(n) ? Math.min(mx, Math.max(mn, n)) : d; };
+      cfg.sig = { on: $('sgOn').checked, strat: $('sgS').value, fast: v('sgF', o.fast, 2, 100), slow: v('sgW', o.slow, 3, 300), rsiN: v('sgN', o.rsiN, 2, 50), brkN: v('sgB', o.brkN, 3, 200), slM: v('sgSl', o.slM, 0.5, 10), tpM: v('sgTp', o.tpM, 0.5, 20), hold: v('sgH', o.hold, 5, 300) };
+      if (cfg.sig.fast >= cfg.sig.slow) cfg.sig.slow = cfg.sig.fast + 1;
+      saveCfg(); $('sigBtn').classList.toggle('on', !!cfg.sig.on);
+    };
+    const res = () => {
+      read(); const q = SG(), all = M.candles(cfg.tf), cs = closedOf(all), L = sigCompute(cs, q), st = sigStats(L), be = 1 / (1 + q.tpM / q.slM);
+      let h = '<div class="sgst"><b>نتیجه‌ی بک‌تست روی ' + cs.length + ' کندل ' + cfg.tf + ' این نمودار</b>';
+      if (M.mode === 'sim') h += '<div class="sgw">قیمت فعلی آزمایشی (ساختگی) است؛ نتیجه روی داده‌ی ساختگی معنای واقعی ندارد.</div>';
+      if (!st.n) h += '<div>سیگنال کامل‌شده‌ای نیست؛ تایم‌فریم یا تنظیمات را عوض کن.</div>';
+      else h += '<div class="sgg"><span>تعداد سیگنال<b>' + st.n + '</b></span><span>درصد موفقیت<b>' + (st.rate * 100).toFixed(0) + '٪</b></span><span>میانگین هر معامله<b dir="ltr">' + (st.avg >= 0 ? '+' : '') + st.avg.toFixed(2) + ' R</b></span><span>جمع کل<b dir="ltr">' + (st.tot >= 0 ? '+' : '') + st.tot.toFixed(1) + ' R</b></span><span>بدترین باخت پشت‌سرهم<b>' + st.maxLoss + '</b></span></div>' +
+        '<div class="sgn">برای سربه‌سر شدن باید حدود ' + (be * 100).toFixed(0) + '٪ موفقیت داشته باشد (کارمزد ۰٫۰۴٪ هر طرف حساب شده). R یعنی واحد ریسک: ' + (st.avg > 0 ? 'روی این بازه مثبت بوده، ولی نمونه کوچک است و ممکن است اتفاقی باشد.' : 'روی این بازه منفی یا صفر بوده.') + '</div>';
+      const lg = L[L.length - 1]; if (lg) h += '<div class="sgn">آخرین سیگنال: <b>' + (lg.side === 'long' ? 'خرید' : 'فروش') + '</b> در ' + P(lg.entry) + ' · حد ضرر ' + P(lg.sl) + ' · حد سود ' + P(lg.tp) + (lg.res === 'open' ? ' (هنوز باز)' : '') + '</div>';
+      h += '</div>'; $('sgR').innerHTML = h;
+    };
+    pars(); res();
+    $('sgS').onchange = () => { pars(); res(); sigMarkSig = ''; drawChart(); };
+    $('dlgB').oninput = $('dlgB').onchange = () => { res(); sigMarkSig = ''; drawChart(); };
+  }
+
   // ----- keep the chart in step with the market (called twice a second) -----
   function drawChart() {
     if (!chart) return;
@@ -1444,7 +1537,7 @@ const Market = (function () {
     } else if (ha) { const h = haData(all); if (h.length > 1) chart.updateData(h[h.length - 2]); chart.updateData(h[h.length - 1]); }
     else chart.updateData(toData(last));                                                  // same history: only the newest candle moves
     lastLen = all.length; lastT = last.t;
-    syncTradeLines(last);
+    syncTradeLines(last); syncSignals(all);
   }
   function fitBars() { const w = host.clientWidth; if (w) chart.setBarSpace(Math.max(3, Math.min(14, (w - 130) / 100))); chart.scrollToRealTime(); }
   function refreshY() { if (chart) chart.resize(); }
@@ -1542,6 +1635,7 @@ const Market = (function () {
     $('tfBar').querySelectorAll('[data-tf]').forEach((b) => { b.classList.toggle('on', b.dataset.tf === cfg.tf); b.onclick = () => { cfg.tf = b.dataset.tf; saveCfg(); Object.keys(cfg.inds).forEach(applyIndStyle); $('tfBar').querySelectorAll('[data-tf]').forEach((x) => x.classList.toggle('on', x === b)); drawChart(); }; });
     $('ctBtn').onclick = () => menu($('ctBtn'), CT.map((c) => ({ id: c[0], label: c[1], icon: 'candle', on: c[0] === cfg.ctype })), (it) => { cfg.ctype = it.id; saveCfg(); applyCType(); drawChart(); });
     $('indBtn').onclick = indPicker;
+    $('sigBtn').onclick = sigDialog; $('sigBtn').classList.toggle('on', !!SG().on);
     $('indBar').addEventListener('click', (e) => {
       const b = e.target.closest('button'), c = e.target.closest('[data-n]'); if (!b || !c) return; const n = c.dataset.n, o = cfg.inds[n];
       if (b.dataset.a === 'eye') { o.vis = o.vis === false; applyIndStyle(n); saveCfg(); drawChips(); }
