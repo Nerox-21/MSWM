@@ -79,8 +79,6 @@ a.ib{text-decoration:none;color:var(--mist)}
 .tabs{display:flex;gap:6px}.tabs button{flex:1;padding:7px;border-radius:10px;background:#0b1721;font-size:.8rem;font-weight:600}.tabs button.on{background:var(--lake);color:#06201d}
 .res button{display:flex;width:100%;padding:9px 12px;border-radius:12px;background:#0b1721;margin-top:6px;text-align:start;font-weight:600}
 .res button:hover{background:var(--lift)}
-.mem{display:flex;justify-content:space-between;font-size:.88rem;padding:4px 2px;border-bottom:1px solid var(--line)}
-.mem small{color:var(--sun)}
 .inv{direction:ltr;text-align:left;font-size:.78rem;background:#0b1721;border-radius:10px;padding:8px 10px;word-break:break-all;color:#8fd8ff}
 .menu{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);place-items:end center}
 .menu.on{display:grid}
@@ -88,6 +86,23 @@ a.ib{text-decoration:none;color:var(--mist)}
 .menu .sheet button{display:block;width:100%;padding:13px;border-radius:12px;text-align:start;font-weight:600}
 .menu .sheet button:hover{background:var(--lift)}
 .menu .sheet .x{color:#ff9b9b}
+.av.sm{width:36px;height:36px;font-size:.95rem}.av.lg{width:84px;height:84px;font-size:2.3rem;margin:0 auto}
+.pfh{text-align:center;display:flex;flex-direction:column;gap:2px;align-items:center}
+.pfh b{font-size:1.15rem}.pfh small{color:var(--mute)}.pfh .bio{color:var(--mist);font-size:.88rem;margin-top:6px;white-space:pre-wrap}
+.emo{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}
+.emo button{height:40px;border-radius:12px;background:#0b1721;font-size:1.25rem}.emo button.on,.sw button.on{outline:2px solid var(--sun)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}.sw button{width:32px;height:32px;border-radius:50%}
+.box label.l{font-size:.78rem;color:var(--mute);margin-bottom:-4px}
+.box textarea{border-radius:12px;background:#0b1721;border:1px solid var(--line);padding:10px 14px;width:100%;resize:vertical;min-height:70px}
+.mr{display:flex;align-items:center;gap:10px;padding:6px 4px;border-radius:12px}
+.mr .who2{flex:1;min-width:0;text-align:start;display:flex;flex-direction:column;line-height:1.4}
+.mr .who2 b{font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mr .who2 small{color:var(--mute);font-size:.72rem}
+.mr .role{font-size:.7rem;color:var(--sun);background:rgba(255,180,84,.12);border-radius:99px;padding:0 8px}
+.mr .kick{width:30px;height:30px;border-radius:50%;background:rgba(239,91,91,.14);color:#ff9b9b;font-size:.8rem}
+.sec2{font-size:.76rem;color:var(--mute);margin-top:6px}
+.invr{display:flex;gap:6px;align-items:stretch}.invr .inv{flex:1;min-width:0}
+.invr button{padding:0 12px;border-radius:10px;background:var(--lift);font-size:.78rem;font-weight:600}
+.acts{display:flex;flex-direction:column;gap:8px;margin-top:4px}
 @media(max-width:760px){
   #app{grid-template-columns:1fr}
   #side,#main{grid-column:1;grid-row:1}
@@ -130,7 +145,7 @@ a.ib{text-decoration:none;color:var(--mist)}
   <div id="tjn" style="display:none"><input id="jc" type="text" placeholder="کد دعوت یا لینک" dir="ltr" autocapitalize="off"><button class="pri" id="jGo" style="margin-top:8px;width:100%">پیوستن</button></div>
   <div class="err" id="nE"></div><button class="sec" id="nX">بستن</button></div></div>
 
-<div class="ov" id="inf"><div class="box"><h3 id="iT"></h3><div id="iB"></div><div class="err" id="iE"></div><div class="row2" id="iA"></div><button class="sec" id="iX">بستن</button></div></div>
+<div class="ov" id="inf"><div class="box" id="iBox"></div></div>
 
 <div class="menu" id="mn"><div class="sheet" id="mnS"></div></div>
 
@@ -148,6 +163,8 @@ const hm = t => { const d = new Date(t); return fd(String(d.getHours()).padStart
 const when = t => { const n = Date.now(), d = new Date(t); if (dk(t) === dk(n)) return hm(t); if (dk(t) === dk(n - 864e5)) return 'دیروز'; return fd(g2j(d.getFullYear(), d.getMonth() + 1, d.getDate())[2]) + ' ' + JM[g2j(d.getFullYear(), d.getMonth() + 1, d.getDate())[1] - 1]; };
 const COLS = ['#2ec4b6', '#ffb454', '#ff8fa3', '#9b8cff', '#7aa7ff', '#b8e986', '#ff9e7a', '#5ec8ff'];
 const colOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLS[h % COLS.length]; };
+const avHtml = (name, em, co, cls, grp) => '<span class="av ' + (cls || '') + '" style="background:' + (co || colOf(name)) + '">' + (grp ? '👥' : em ? esc(em) : esc((name || '?')[0].toUpperCase())) + '</span>';
+const EMOJIS = ['', '😀', '😎', '🤓', '🌿', '🔥', '⭐', '🚀', '🎧', '📚', '⚙️', '🧪', '🎮', '🐱', '🦊', '🌙', '☕', '🎨', '💡', '🏆'];
 const rich = t => esc(t).split(/(https?:\/\/[^\s<]+)/g).map((p, i) => i % 2 ? '<a href="' + p + '" target="_blank" rel="noopener noreferrer">' + p + '</a>' : p).join('');
 
 let tok = null, me = null, chats = [], cur = null, msgs = new Map(), rev = 0, hasOlder = false, reply = null, busy = false, timer = 0, lastList = 0;
@@ -169,7 +186,7 @@ function authDlg() {
     $('aGo').disabled = false;
   };
 }
-$('acct').onclick = async () => { if (!tok) return authDlg(); if (!confirm('از حساب «' + me + '» خارج می‌شوی؟ گفتگوهایت روی سرور می‌ماند.')) return; try { await rpc('trade_logout', { tok }); } catch (e) {} signedOut(); };
+$('acct').onclick = () => { if (!tok) return authDlg(); showProfile(me); };
 
 // ---------- chat list ----------
 async function refreshList(force) {
@@ -181,7 +198,7 @@ function drawList() {
   document.title = (tot ? '(' + fd(tot) + ') ' : '') + 'پیام‌رسان';
   if (!tok) { $('list').innerHTML = '<div class="empty">برای شروع وارد شو.<br><br><button class="pri" id="li">ورود / ثبت‌نام</button></div>'; $('li').onclick = authDlg; return; }
   if (!L.length) { $('list').innerHTML = '<div class="empty">' + (chats.length ? 'گفتگویی با این نام پیدا نشد.' : 'هنوز گفتگویی نداری.<br>با «＋» یک پیام خصوصی بفرست یا گروه بساز.') + '</div>'; return; }
-  $('list').innerHTML = L.map(c => '<button class="ci' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '" role="listitem"><span class="av" style="background:' + colOf(c.title) + '">' + (c.kind === 'group' ? '👥' : esc((c.title || '?')[0].toUpperCase())) + '</span><span class="mid"><span class="nm"><b>' + esc(c.title || '') + '</b><small>' + (c.last ? when(c.last.at) : '') + '</small></span><span class="pv"><span>' + (c.last ? (c.last.del ? 'پیام حذف شد' : (c.kind === 'group' && c.last.u ? esc(c.last.u) + ': ' : '') + esc(c.last.b)) : 'گفتگوی جدید') + '</span>' + (+c.unread ? '<i class="badge">' + fd(c.unread) + '</i>' : '') + '</span></span></button>').join('');
+  $('list').innerHTML = L.map(c => '<button class="ci' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '" role="listitem">' + avHtml(c.uname || c.title, c.emoji, c.color, '', c.kind === 'group') + '<span class="mid"><span class="nm"><b>' + esc(c.title || '') + '</b><small>' + (c.last ? when(c.last.at) : '') + '</small></span><span class="pv"><span>' + (c.last ? (c.last.del ? 'پیام حذف شد' : (c.kind === 'group' && c.last.u ? esc(c.last.u) + ': ' : '') + esc(c.last.b)) : 'گفتگوی جدید') + '</span>' + (+c.unread ? '<i class="badge">' + fd(c.unread) + '</i>' : '') + '</span></span></button>').join('');
 }
 $('list').onclick = e => { const b = e.target.closest('.ci'); if (b) openChat(+b.dataset.id); };
 $('q').oninput = drawList;
@@ -191,7 +208,7 @@ const near = () => { const m = $('msgs'); return m.scrollHeight - m.scrollTop - 
 const toEnd = () => { const m = $('msgs'); m.scrollTop = m.scrollHeight; };
 async function openChat(id) {
   const c = chats.find(x => x.id === id); if (!c) return; cur = c; msgs = new Map(); rev = 0; reply = null; drawReply();
-  $('app').classList.add('chat'); $('main').classList.add('open'); $('hdN').textContent = c.title; $('hdS').textContent = c.kind === 'group' ? fd(c.members) + ' عضو' : 'گفتگوی خصوصی'; $('msgs').innerHTML = ''; drawList();
+  $('app').classList.add('chat'); $('main').classList.add('open'); $('hdN').textContent = c.title; $('hdS').textContent = c.kind === 'group' ? fd(c.members) + ' عضو' : '@' + c.uname; $('msgs').innerHTML = ''; drawList();
   await load(true); $('txt').focus({ preventScroll: true });
 }
 function closeChat() { cur = null; $('app').classList.remove('chat'); $('main').classList.remove('open'); drawList(); }
@@ -209,7 +226,7 @@ function draw(stick) {
   const box = $('msgs'), all = [...msgs.values()].sort((a, b) => (a.pend ? 1e18 : a.id) - (b.pend ? 1e18 : b.id)), isG = cur && cur.kind === 'group'; let h = hasOlder ? '<button class="more" id="older">پیام‌های قدیمی‌تر</button>' : '', day = '';
   all.forEach(m => {
     const k = dk(m.at); if (k !== day) { day = k; h += '<div class="day">' + jD(m.at) + '</div>'; }
-    h += '<div class="row ' + (m.mine ? 'mine' : 'their') + '"><div class="b' + (m.del ? ' del' : '') + '" data-id="' + m.id + '">' + (isG && !m.mine ? '<span class="who" style="color:' + colOf(m.u) + '">' + esc(m.u || 'کاربر حذف‌شده') + '</span>' : '') +
+    h += '<div class="row ' + (m.mine ? 'mine' : 'their') + '"><div class="b' + (m.del ? ' del' : '') + '" data-id="' + m.id + '">' + (isG && !m.mine ? '<span class="who" style="color:' + (m.co || colOf(m.u)) + '">' + esc(m.dn || m.u || 'کاربر حذف‌شده') + '</span>' : '') +
       (m.rpl ? '<span class="rp" data-go="' + m.rpl.id + '"><b>' + esc(m.rpl.u || '') + '</b>' + (m.rpl.b ? esc(m.rpl.b) : 'پیام حذف شد') + '</span>' : '') + (m.del ? 'این پیام حذف شد' : rich(m.body)) + '<span class="tm">' + (m.ed && !m.del ? 'ویرایش‌شده · ' : '') + hm(m.at) + (m.pend ? ' ⏳' : '') + '</span></div></div>';
   });
   const keep = box.scrollHeight - box.scrollTop; box.innerHTML = h; if (stick) toEnd(); else box.scrollTop = box.scrollHeight - keep;
@@ -265,21 +282,57 @@ $('gMk').onclick = async () => { const r = await api('msg_create_group', { ttl: 
 async function joinCode(v) { const code = (v.match(/join=([a-z0-9]+)/i) || [0, v.trim()])[1]; const r = await api('msg_join', { code }); if (!r || !r.ok) return (r && r.error) || 'خطا'; $('nw').classList.remove('on'); await refreshList(true); openChat(r.chat); return ''; }
 $('jGo').onclick = async () => { $('nE').textContent = await joinCode($('jc').value) || ''; };
 
-// ---------- chat info ----------
+// ---------- profile + chat info ----------
+const closeInf = () => $('inf').classList.remove('on');
+const box = h => { $('iBox').innerHTML = h; $('inf').classList.add('on'); };
+async function showProfile(uname, edit) {
+  const r = await api('msg_profile_get', { uname }); if (!r || !r.ok) { note((r && r.error) || 'پروفایل باز نشد.'); setTimeout(() => note(''), 3000); return; }
+  if (r.me && edit !== false) return editProfile(r);
+  const name = r.dn || r.u;
+  box('<div class="pfh">' + avHtml(r.u, r.em, r.co, 'lg') + '<b>' + esc(name) + (r.me ? ' (تو)' : '') + '</b><small dir="ltr">@' + esc(r.u) + '</small>' + (r.bio ? '<div class="bio">' + esc(r.bio) + '</div>' : '<small>درباره‌ی خودش چیزی ننوشته.</small>') + '<small style="margin-top:6px">عضو از ' + jD(r.since) + '</small></div>' +
+    '<div class="acts">' + (r.me ? '<button class="pri" id="pEd">ویرایش پروفایل</button>' : '<button class="pri" id="pDm">پیام خصوصی</button>') + (cur && cur.kind === 'dm' && !r.me ? '<button class="dng" id="pDel">حذف گفتگو</button>' : '') + '<button class="sec" id="pX">بستن</button></div>');
+  $('pX').onclick = closeInf; if ($('pDm')) $('pDm').onclick = () => { closeInf(); startDm(r.u); }; if ($('pEd')) $('pEd').onclick = () => editProfile(r);
+  if ($('pDel')) $('pDel').onclick = async () => { if (!confirm('این گفتگو از فهرست تو حذف شود؟ (اگر یکی از شما دوباره پیام بدهد، دوباره ظاهر می‌شود.)')) return; await api('msg_leave', { cid: cur.id }); closeInf(); closeChat(); refreshList(true); };
+}
+function editProfile(r) {
+  let em = r.em || '', co = r.co || '';
+  box('<h3>پروفایل من</h3><div class="pfh" id="pPrev"></div>' +
+    '<label class="l">نام نمایشی (اختیاری)</label><input id="pN" type="text" maxlength="30" placeholder="' + esc(r.u) + '" value="' + esc(r.dn || '') + '">' +
+    '<label class="l">درباره‌ی من</label><textarea id="pB" maxlength="140" placeholder="مثلاً: دانشجوی مکانیک بیوسیستم">' + esc(r.bio || '') + '</textarea>' +
+    '<label class="l">ایموجی آواتار</label><div class="emo" id="pE">' + EMOJIS.map(e => '<button type="button" data-e="' + e + '"' + (e === em ? ' class="on"' : '') + '>' + (e || 'ـ') + '</button>').join('') + '</div>' +
+    '<label class="l">رنگ آواتار</label><div class="sw" id="pC">' + COLS.map(c => '<button type="button" data-c="' + c + '" style="background:' + c + '"' + (c === co ? ' class="on"' : '') + ' aria-label="رنگ"></button>').join('') + '</div>' +
+    '<div class="err" id="pErr"></div><div class="acts"><button class="pri" id="pS">ذخیره</button><button class="sec" id="pX">بستن</button><button class="dng" id="pOut">خروج از حساب</button></div>');
+  const prev = () => { $('pPrev').innerHTML = avHtml(r.u, em, co, 'lg') + '<b>' + esc($('pN').value.trim() || r.u) + '</b><small dir="ltr">@' + esc(r.u) + '</small>'; };
+  prev(); $('pN').oninput = prev;
+  $('pE').onclick = e => { const b = e.target.closest('button'); if (!b) return; em = b.dataset.e; [...$('pE').children].forEach(x => x.classList.toggle('on', x === b)); prev(); };
+  $('pC').onclick = e => { const b = e.target.closest('button'); if (!b) return; co = co === b.dataset.c ? '' : b.dataset.c; [...$('pC').children].forEach(x => x.classList.toggle('on', x.dataset.c === co)); prev(); };
+  $('pX').onclick = closeInf;
+  $('pS').onclick = async () => { const x = await api('msg_profile_set', { dname: $('pN').value, abt: $('pB').value, emj: em, col: co }); if (!x || !x.ok) { $('pErr').textContent = (x && x.error) || 'ذخیره نشد.'; return; } closeInf(); refreshList(true); if (cur) load(true); };
+  $('pOut').onclick = async () => { if (!confirm('از حساب «' + me + '» خارج می‌شوی؟ گفتگوهایت روی سرور می‌ماند.')) return; try { await rpc('trade_logout', { tok }); } catch (e) {} closeInf(); signedOut(); };
+}
 async function showInfo() {
   if (!cur) return; const r = await api('msg_info', { cid: cur.id }); if (!r || !r.ok) return;
-  $('iT').textContent = r.kind === 'group' ? r.title : cur.title; $('iE').textContent = '';
-  let h = '';
-  if (r.kind === 'group') h += '<p>کد دعوت — هر کس این لینک را باز کند و وارد حساب شود می‌تواند عضو شود:</p><div class="inv" id="invl">' + esc(location.origin + location.pathname + '#join=' + r.invite) + '</div>';
-  h += '<p style="margin-top:6px">' + (r.kind === 'group' ? 'اعضا (' + fd(r.members.length) + ')' : 'اعضا') + '</p>' + r.members.map(m => '<div class="mem"><span>' + esc(m.u) + '</span>' + (m.role === 'owner' ? '<small>مالک</small>' : '') + '</div>').join('');
-  $('iB').innerHTML = h;
-  $('iA').innerHTML = (r.kind === 'group' ? '<button class="sec" id="cpI">کپی لینک</button>' + (r.mine ? '<button class="sec" id="rnG">تغییر نام</button>' : '') : '') + '<button class="dng" id="lvG">' + (r.kind === 'group' ? 'خروج از گروه' : 'حذف گفتگو') + '</button>';
-  $('inf').classList.add('on');
-  if ($('cpI')) $('cpI').onclick = async () => { try { await navigator.clipboard.writeText($('invl').textContent); $('cpI').textContent = 'کپی شد ✓'; } catch (e) {} };
-  if ($('rnG')) $('rnG').onclick = async () => { const t = prompt('نام تازه‌ی گروه:', r.title); if (t && t.trim()) { const x = await api('msg_rename', { cid: cur.id, ttl: t }); if (x && x.ok) { $('inf').classList.remove('on'); await refreshList(true); const c = chats.find(z => z.id === cur.id); if (c) { cur = c; $('hdN').textContent = c.title; } } else $('iE').textContent = (x && x.error) || 'انجام نشد.'; } };
-  $('lvG').onclick = async () => { if (!confirm(r.kind === 'group' ? 'از این گروه خارج می‌شوی؟' : 'این گفتگو از فهرست تو حذف شود؟ (اگر یکی از شما دوباره پیام بدهد، دوباره ظاهر می‌شود.)')) return; await api('msg_leave', { cid: cur.id }); $('inf').classList.remove('on'); closeChat(); refreshList(true); };
+  const link = location.origin + location.pathname + '#join=' + r.invite;
+  box('<div class="pfh">' + avHtml(r.title, '', '', 'lg', true) + '<b>' + esc(r.title) + '</b><small>' + fd(r.members.length) + ' عضو</small>' + (r.about ? '<div class="bio">' + esc(r.about) + '</div>' : '') + '</div>' +
+    '<div class="sec2">لینک دعوت — هر کس باز کند و وارد حساب شود عضو می‌شود</div><div class="invr"><div class="inv" id="invl">' + esc(link) + '</div><button id="cpI">کپی</button>' + (r.mine ? '<button id="nwI" title="لینک قبلی از کار می‌افتد">لینک تازه</button>' : '') + '</div>' +
+    '<div class="sec2">اعضا</div><div id="mm">' + r.members.map(m => '<div class="mr"><button data-u="' + esc(m.u) + '" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0;text-align:start">' + avHtml(m.u, m.em, m.co, 'sm') + '<span class="who2"><b>' + esc(m.dn || m.u) + (m.u === me ? ' (تو)' : '') + '</b><small dir="ltr" style="text-align:right">@' + esc(m.u) + '</small></span></button>' + (m.role === 'owner' ? '<span class="role">مالک</span>' : (r.mine ? '<button class="kick" data-k="' + esc(m.u) + '" aria-label="حذف عضو" title="حذف از گروه">✕</button>' : '')) + '</div>').join('') + '</div>' +
+    '<div class="err" id="iE"></div><div class="acts">' + (r.mine ? '<button class="sec" id="edG">ویرایش نام و توضیحات</button>' : '') + '<button class="dng" id="lvG">خروج از گروه</button><button class="sec" id="iX">بستن</button></div>');
+  $('iX').onclick = closeInf;
+  $('cpI').onclick = async () => { try { await navigator.clipboard.writeText(link); $('cpI').textContent = 'کپی شد ✓'; } catch (e) { $('cpI').textContent = 'دستی کپی کن'; } };
+  if ($('nwI')) $('nwI').onclick = async () => { if (!confirm('لینک دعوت قبلی از کار می‌افتد و باید لینک تازه را پخش کنی. ادامه؟')) return; const x = await api('msg_new_invite', { cid: cur.id }); if (x && x.ok) showInfo(); else $('iE').textContent = 'انجام نشد.'; };
+  $('mm').onclick = async e => {
+    const k = e.target.closest('[data-k]'); if (k) { if (!confirm('«' + k.dataset.k + '» از گروه حذف شود؟ (با لینک دعوت می‌تواند دوباره بیاید؛ اگر نمی‌خواهی، «لینک تازه» بساز.)')) return; const x = await api('msg_kick', { cid: cur.id, uname: k.dataset.k }); if (x && x.ok) { await refreshList(true); showInfo(); } else $('iE').textContent = (x && x.error) || 'انجام نشد.'; return; }
+    const u = e.target.closest('[data-u]'); if (u) showProfile(u.dataset.u, false);
+  };
+  if ($('edG')) $('edG').onclick = () => {
+    box('<h3>ویرایش گروه</h3><label class="l">نام گروه</label><input id="gN" type="text" maxlength="40" value="' + esc(r.title) + '"><label class="l">توضیحات (اختیاری)</label><textarea id="gA" maxlength="200">' + esc(r.about || '') + '</textarea><div class="err" id="gE"></div><div class="acts"><button class="pri" id="gS">ذخیره</button><button class="sec" id="gX">بازگشت</button></div>');
+    $('gX').onclick = showInfo;
+    $('gS').onclick = async () => { const x = await api('msg_group_edit', { cid: cur.id, ttl: $('gN').value, abt: $('gA').value }); if (!x || !x.ok) { $('gE').textContent = (x && x.error) || 'ذخیره نشد.'; return; } await refreshList(true); const c = chats.find(z => z.id === cur.id); if (c) { cur = c; $('hdN').textContent = c.title; } showInfo(); };
+  };
+  $('lvG').onclick = async () => { if (!confirm('از این گروه خارج می‌شوی؟')) return; await api('msg_leave', { cid: cur.id }); closeInf(); closeChat(); refreshList(true); };
 }
-$('infoB').onclick = showInfo; $('hdT').onclick = showInfo; $('iX').onclick = () => $('inf').classList.remove('on');
+const openInfo = () => { if (cur) (cur.kind === 'dm' ? showProfile(cur.uname, false) : showInfo()); };
+$('infoB').onclick = openInfo; $('hdT').onclick = openInfo;
 document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('on'); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.ov.on,.menu.on').forEach(o => o.classList.remove('on')); } });
 
