@@ -321,6 +321,7 @@ button.pill:hover{background:#2f4a60}
 #join .t-rooms{--c:#ff8fa3;--cb:rgba(255,143,163,.16)}
 #join .t-trade{--c:#9b8cff;--cb:rgba(155,140,255,.16)}
 #join .t-daily{--c:#ff9e7a;--cb:rgba(255,158,122,.16)}
+#join .t-cpp{--c:#7aa7ff;--cb:rgba(122,167,255,.16)}
 #join .t-study{--c:#b8e986;--cb:rgba(184,233,134,.16)}
 #join .t-dl{--c:#5ec8ff;--cb:rgba(94,200,255,.16)}
 #join .tool small.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#3fd6a6;margin-inline-end:6px;vertical-align:middle}
@@ -699,6 +700,29 @@ button:not(:disabled):active{transform:scale(.95)}
 @keyframes tilein{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
 .testrow button:hover{background:#2f4a5e}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- "more tools" folder (opens like a phone folder) ---------- */
+#join .t-more{--c:#e8eef3;--cb:rgba(255,255,255,.08)}
+#join .t-more i.mini{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:8px;border-radius:16px;width:46px;height:46px}
+.mini s{display:grid;place-items:center;border-radius:6px;background:var(--c);width:100%;height:100%}
+.mini s svg{width:9px;height:9px;color:#0a141d;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#more{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:rgba(5,10,15,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transition:opacity .2s}
+#more[hidden]{display:none}
+#more.on{opacity:1}
+#more .m-card{width:min(400px,100%);background:linear-gradient(180deg,#16293a,#111f2c);border:1px solid rgba(255,255,255,.12);border-radius:32px;padding:18px 18px 24px;box-shadow:0 40px 90px -30px #000;transform:scale(.92) translateY(14px);transition:transform .25s cubic-bezier(.2,.9,.3,1.2)}
+#more.on .m-card{transform:none}
+#more .m-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding:0 6px}
+#more .m-head b{font-size:1.1rem}
+#more .m-head button{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.08);color:var(--mist);font-size:.95rem}
+#more .m-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
+#more .mt{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 2px;border-radius:18px;background:none;color:var(--mist);transition:transform .15s}
+#more .mt:hover,#more .mt:focus-visible{transform:translateY(-3px)}
+#more .mt:active{transform:scale(.94)}
+#more .mt i{font-style:normal;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:var(--cb);border:1px solid rgba(255,255,255,.1)}
+#more .mt i .ic{width:27px;height:27px;color:var(--c)}
+#more .mt b{font-size:.82rem;font-weight:600;line-height:1.5;text-align:center}
+#more .t-file{--c:#2ec4b6;--cb:rgba(46,196,182,.16)}#more .t-daily{--c:#ff9e7a;--cb:rgba(255,158,122,.16)}#more .t-cpp{--c:#7aa7ff;--cb:rgba(122,167,255,.16)}#more .t-study{--c:#b8e986;--cb:rgba(184,233,134,.16)}#more .t-dl{--c:#5ec8ff;--cb:rgba(94,200,255,.16)}
+#more .mt.soon{opacity:.5;cursor:default}#more .mt.soon:hover{transform:none}#more .mt em{font-style:normal;font-size:.68rem;color:var(--sun);background:rgba(255,180,84,.14);border-radius:99px;padding:0 8px;margin-top:-4px}
+@media(prefers-reduced-motion:reduce){#more,#more .m-card{transition:none}}
 </style>
 </head>
 <body>
@@ -748,12 +772,9 @@ button:not(:disabled):active{transform:scale(.95)}
     <div class="tools-title">ابزارهای دیگر</div>
     <div class="tools-row">
       <button class="tool t-music" id="openMusic"><i><svg class="ic"><use href="#i-music"/></svg></i><span><b>اکسپلور موزیک</b><small>آپلود کنید، گوش بدهید و دانلود کنید</small></span></button>
-      <button class="tool t-file" id="openUploader"><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5l5 5M5 20h14"/></svg></i><span><b>آپلود فایل</b><small>فایل را آپلود کنید و لینک کوتاه بگیرید</small></span></button>
       <button class="tool t-rooms" id="openRooms"><i><svg class="ic"><use href="#i-users"/></svg></i><span><b>روم‌های فعال</b><small id="roomsInfo">ببینید چه کسانی صحبت می‌کنند و وصل شوید</small></span></button>
       <button class="tool t-trade" id="openTrade"><i><svg class="ic" viewBox="0 0 24 24"><path d="M4 19V5m0 14h16M8 15l3-4 3 2 5-6"/></svg></i><span><b>شبیه‌ساز معاملات</b><small>با پول مجازی، لانگ و شورت را تمرین کنید</small></span></button>
-      <button class="tool t-daily" id="openDaily"><i><svg class="ic" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-6.5 18-3.5-7-7-3.5z"/></svg></i><span><b>کانال روزانه</b><small>هر چه خواستی بنویس؛ مثل کانال شخصی تلگرام</small></span></button>
-      <button class="tool t-study" id="openStudy"><i><svg class="ic" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5L2 9zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg></i><span><b>همراه دانشجو</b><small>معدل، امتحان و تکلیف، تایمر مطالعه</small></span></button>
-      <button class="tool t-dl" id="openDl"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></i><span><b>محاسبه زمان دانلود</b><small>ببینید دانلود فایل با اینترنتتان چقدر طول می‌کشد</small></span></button>
+      <button class="tool t-more" id="openMore" type="button" aria-haspopup="dialog"><i class="mini" id="moreMini" aria-hidden="true"></i><span><b>ابزارهای بیشتر</b><small>آپلود فایل، همراه دانشجو، ادیتور C++ و…</small></span></button>
     </div>
     <button class="pwa-btn" id="pwaBtn" type="button"><i><svg class="ic" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 8v6m0 0l-2.5-2.5M12 14l2.5-2.5"/></svg></i><span><b>نصب برنامه روی گوشی</b><small>مثل یک برنامه باز می‌شود، بدون فروشگاه</small></span></button>
     </div>
@@ -930,6 +951,18 @@ button:not(:disabled):active{transform:scale(.95)}
       <p class="k-sub">پاک کردن فهرست فقط از همین صفحه حذف می‌کند و فایل‌ها هنوز با لینک باز می‌شوند.</p>
     </section>
   </main>
+</div>
+<div id="more" role="dialog" aria-modal="true" aria-labelledby="moreT" hidden>
+  <div class="m-card">
+    <div class="m-head"><b id="moreT">ابزارهای بیشتر</b><button type="button" id="moreX" aria-label="بستن">✕</button></div>
+    <div class="m-grid">
+      <button class="mt t-file" id="openUploader" type="button"><i><svg class="ic" viewBox="0 0 24 24"><path d="M12 16V4m0 0L7 9m5-5l5 5M5 20h14"/></svg></i><b>آپلود فایل</b></button>
+      <button class="mt t-daily" id="openDaily" type="button"><i><svg class="ic" viewBox="0 0 24 24"><path d="M21 3L10 14M21 3l-6.5 18-3.5-7-7-3.5z"/></svg></i><b>کانال روزانه</b></button>
+      <button class="mt t-cpp soon" id="openCpp" type="button" disabled aria-label="ادیتور C++ (به‌زودی)"><i><svg class="ic" viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></i><b>ادیتور C++</b><em>به‌زودی</em></button>
+      <button class="mt t-study" id="openStudy" type="button"><i><svg class="ic" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5L2 9zM6 11.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-4.5"/></svg></i><b>همراه دانشجو</b></button>
+      <button class="mt t-dl" id="openDl" type="button"><i><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg></i><b>محاسبه زمان دانلود</b></button>
+    </div>
+  </div>
 </div>
 <div id="music" role="dialog" aria-label="اکسپلور موزیک">
   <header class="mx-top">
@@ -2223,6 +2256,7 @@ $('send').onsubmit = (e) => {
   $('openRooms').onclick = open;
   $('openTrade').onclick = () => { location.href = 'trade.html'; };
   $('openDaily').onclick = () => { location.href = 'daily.html'; };
+  $('openCpp').onclick = () => { location.href = 'cpp.html'; };
   $('openStudy').onclick = () => { location.href = 'study.html'; };
   $('openDl').onclick = () => { location.href = 'dltime.html'; };
   $('rBack').onclick = close;
@@ -2827,6 +2861,18 @@ $('send').onsubmit = (e) => {
   $('mUpload').addEventListener('click', (e) => { if (e.target === $('mUpload')) closeSheet(); });
   $('mSearch').oninput = render;
   $('mRefresh').onclick = load;
+  // "more tools" folder: opens over the page, closes on pick / outside tap / Esc
+  (() => {
+    const box = $('more'), btn = $('openMore'); let prev = null;
+    const COL = { openUploader: '#2ec4b6', openDaily: '#ff9e7a', openCpp: '#7aa7ff', openStudy: '#b8e986', openDl: '#5ec8ff' };
+    $('moreMini').innerHTML = Object.keys(COL).filter((id) => id !== 'openCpp').slice(0, 4).map((id) => '<s style="--c:' + COL[id] + '">' + ($(id).querySelector('svg').outerHTML.replace(/class="[^"]*"/, '')) + '</s>').join('');
+    const hide = () => { box.classList.remove('on'); setTimeout(() => { box.hidden = true; }, 200); if (prev) { try { prev.focus(); } catch (e) {} } };
+    btn.onclick = () => { prev = btn; box.hidden = false; requestAnimationFrame(() => box.classList.add('on')); const f = box.querySelector('.mt:not(.soon)'); if (f) f.focus(); };
+    $('moreX').onclick = hide;
+    box.addEventListener('click', (e) => { if (e.target === box) hide(); });
+    box.querySelectorAll('.mt').forEach((b) => b.addEventListener('click', () => { prev = null; hide(); }));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !box.hidden) hide(); });
+  })();
   $('openMusic').onclick = () => { $('music').classList.add('open'); load(); };
   const close = () => {
     $('music').classList.remove('open'); closeSheet(); closeNow();
