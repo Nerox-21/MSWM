@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1e2b">
+<title>پیام‌رسان</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0f1e2b;--deep:#16293a;--lift:#24394b;--lake:#2ec4b6;--sun:#ffb454;--mist:#eaf1f5;--mute:#8aa0b2;--bad:#ef5b5b;--ok:#3fd6a6;--line:rgba(255,255,255,.1);--mine:#1f6f6a;--theirs:#1d3144}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:var(--night)}
+body{font-family:Vazirmatn,Tahoma,sans-serif;color:var(--mist);line-height:1.75;-webkit-tap-highlight-color:transparent;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#app{height:100dvh;display:grid;grid-template-columns:minmax(300px,380px) 1fr;max-width:1200px;margin:0 auto;background:var(--night)}
+#side{display:flex;flex-direction:column;border-inline-end:1px solid var(--line);min-height:0;background:#0d1b27}
+#main{display:flex;flex-direction:column;min-height:0;min-width:0;background:radial-gradient(60% 30% at 80% 0%,rgba(46,196,182,.1),transparent 70%),var(--night)}
+.top{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line)}
+.top h1{flex:1;font-size:1.1rem;font-weight:800}
+.ib{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--lift);flex:none;font-size:1.05rem}
+.ib:hover{background:#2e4a60}
+a.ib{text-decoration:none;color:var(--mist)}
+.acct{padding:6px 12px;border-radius:99px;background:var(--lift);font-size:.78rem;font-weight:600;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#q{margin:10px 12px 4px;height:40px;border-radius:99px;background:var(--deep);border:1px solid var(--line);padding:0 16px}
+#list{flex:1;overflow:auto;padding:6px 6px 16px}
+.ci{display:flex;gap:10px;align-items:center;width:100%;text-align:start;padding:10px;border-radius:16px}
+.ci:hover,.ci.on{background:var(--deep)}
+.av{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:1.1rem;color:#08141c}
+.ci .mid{flex:1;min-width:0}
+.ci .nm{display:flex;gap:6px;align-items:baseline}
+.ci .nm b{flex:1;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ci .nm small{color:var(--mute);font-size:.7rem;flex:none}
+.ci .pv{display:flex;gap:6px;align-items:center}
+.ci .pv span{flex:1;color:var(--mute);font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.badge{min-width:22px;height:22px;border-radius:99px;background:var(--lake);color:#06201d;font-size:.72rem;font-weight:800;display:grid;place-items:center;padding:0 6px}
+.empty{padding:30px 20px;text-align:center;color:var(--mute);font-size:.9rem}
+#hd{display:none;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--line);background:rgba(15,30,43,.9)}
+#hd .t{flex:1;min-width:0;text-align:start}
+#hd .t b{display:block;font-size:1rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hd .t small{color:var(--mute);font-size:.74rem}
+#back{display:none}
+#msgs{flex:1;overflow:auto;padding:12px 12px 6px;display:none;flex-direction:column;gap:3px;overscroll-behavior:contain}
+.day{align-self:center;margin:10px 0 6px;padding:2px 14px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--mute);font-size:.72rem}
+.row{display:flex}.row.mine{justify-content:flex-start}.row.their{justify-content:flex-end}
+.b{max-width:min(78%,520px);padding:7px 12px 5px;border-radius:18px;position:relative;word-break:break-word;white-space:pre-wrap;font-size:.94rem}
+.mine .b{background:var(--mine);border-end-start-radius:6px}
+.their .b{background:var(--theirs);border-end-end-radius:6px}
+.b .who{display:block;font-size:.74rem;font-weight:800;margin-bottom:1px}
+.b .tm{display:block;text-align:end;color:rgba(255,255,255,.5);font-size:.66rem;margin-top:1px;white-space:nowrap}
+.b.del{opacity:.55;font-style:italic}
+.b a{color:#8fd8ff}
+.rp{display:block;border-inline-start:3px solid var(--sun);background:rgba(0,0,0,.2);border-radius:8px;padding:2px 8px;margin-bottom:4px;font-size:.78rem;color:#dfe9ef;white-space:normal;cursor:pointer}
+.rp b{display:block;color:var(--sun);font-size:.72rem}
+.more{align-self:center;margin:6px;padding:5px 16px;border-radius:99px;background:var(--lift);font-size:.78rem}
+#rbar{display:none;align-items:center;gap:8px;padding:6px 14px;background:var(--deep);border-top:1px solid var(--line);font-size:.8rem}
+#rbar div{flex:1;min-width:0;border-inline-start:3px solid var(--sun);padding-inline-start:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#rbar b{color:var(--sun);margin-inline-end:6px}
+#comp{display:none;gap:8px;align-items:flex-end;padding:8px 10px max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(15,30,43,.92)}
+#txt{flex:1;resize:none;max-height:140px;min-height:42px;border-radius:21px;background:var(--deep);border:1px solid var(--line);padding:9px 16px;line-height:1.6}
+#send{width:44px;height:44px;border-radius:50%;background:var(--lake);color:#06201d;display:grid;place-items:center;flex:none;font-size:1.2rem;font-weight:800}
+#send:disabled{opacity:.45}
+#hello{margin:auto;text-align:center;color:var(--mute);padding:20px}
+#hello b{display:block;color:var(--mist);font-size:1.1rem;margin-bottom:4px}
+#main.open #hd,#main.open #comp,#main.open #msgs{display:flex}
+#main.open #hello{display:none}
+#note{display:none;padding:7px 14px;font-size:.78rem;background:rgba(255,180,84,.12);color:var(--sun)}#note.on{display:block}
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:30;place-items:center;padding:16px;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.ov.on{display:grid}
+.box{background:var(--deep);border:1px solid var(--line);border-radius:22px;padding:18px;width:min(400px,100%);max-height:88dvh;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.box h3{font-size:1.05rem}
+.box p{font-size:.8rem;color:var(--mute)}
+.box input[type=text],.box input[type=password]{height:44px;border-radius:12px;background:#0b1721;border:1px solid var(--line);padding:0 14px;width:100%}
+.box .row2{display:flex;gap:8px}.box .row2>*{flex:1}
+.pri{background:var(--lake);color:#06201d;font-weight:800;border-radius:12px;padding:10px 16px}
+.sec{background:var(--lift);border-radius:12px;padding:10px 16px;font-weight:600}
+.dng{background:rgba(239,91,91,.15);color:#ff9b9b;border-radius:12px;padding:10px 16px;font-weight:600}
+.err{color:var(--bad);font-size:.8rem;min-height:1.2em}
+.tabs{display:flex;gap:6px}.tabs button{flex:1;padding:7px;border-radius:10px;background:#0b1721;font-size:.8rem;font-weight:600}.tabs button.on{background:var(--lake);color:#06201d}
+.res button{display:flex;width:100%;padding:9px 12px;border-radius:12px;background:#0b1721;margin-top:6px;text-align:start;font-weight:600}
+.res button:hover{background:var(--lift)}
+.mem{display:flex;justify-content:space-between;font-size:.88rem;padding:4px 2px;border-bottom:1px solid var(--line)}
+.mem small{color:var(--sun)}
+.inv{direction:ltr;text-align:left;font-size:.78rem;background:#0b1721;border-radius:10px;padding:8px 10px;word-break:break-all;color:#8fd8ff}
+.menu{display:none;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.45);place-items:end center}
+.menu.on{display:grid}
+.menu .sheet{background:var(--deep);border-radius:22px 22px 0 0;padding:10px;width:min(440px,100%);padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.menu .sheet button{display:block;width:100%;padding:13px;border-radius:12px;text-align:start;font-weight:600}
+.menu .sheet button:hover{background:var(--lift)}
+.menu .sheet .x{color:#ff9b9b}
+@media(max-width:760px){
+  #app{grid-template-columns:1fr}
+  #side,#main{grid-column:1;grid-row:1}
+  #main{display:none}
+  #app.chat #side{display:none}#app.chat #main{display:flex}
+  #back{display:grid}
+  .b{max-width:86%}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div class="top"><a class="ib" href="./" aria-label="بازگشت به سایت" title="سایت">→</a><h1>پیام‌رسان</h1><button class="acct" id="acct">ورود</button><button class="ib" id="newB" aria-label="گفتگوی جدید" title="گفتگوی جدید">＋</button></div>
+    <div id="note"></div>
+    <input id="q" type="search" placeholder="جست‌وجو در گفتگوها…" aria-label="جست‌وجو">
+    <div id="list" role="list"></div>
+  </aside>
+  <section id="main">
+    <div id="hello"><b>پیام‌رسان</b>یک گفتگو را انتخاب کن یا با «＋» گفتگوی تازه شروع کن.</div>
+    <div id="hd"><button class="ib" id="back" aria-label="بازگشت">→</button><button class="t" id="hdT"><b id="hdN"></b><small id="hdS"></small></button><button class="ib" id="infoB" aria-label="اطلاعات گفتگو">ⓘ</button></div>
+    <div id="msgs" aria-live="polite"></div>
+    <div id="rbar"><div id="rtxt"></div><button class="ib" id="rx" aria-label="لغو">✕</button></div>
+    <div id="comp"><textarea id="txt" rows="1" placeholder="پیام…" aria-label="متن پیام" maxlength="2000"></textarea><button id="send" aria-label="ارسال">➤</button></div>
+  </section>
+</div>
+
+<div class="ov" id="auth"><div class="box"><h3 id="aT">ورود به حساب</h3>
+  <p>با همان حساب ترید و همراه دانشجو وارد شو. اگر حساب نداری، «ثبت‌نام» را بزن.</p>
+  <input id="aU" type="text" placeholder="نام کاربری (انگلیسی)" dir="ltr" autocomplete="username" autocapitalize="off"><input id="aP" type="password" placeholder="رمز عبور (حداقل ۶ نویسه)" dir="ltr" autocomplete="current-password">
+  <div class="err" id="aE"></div>
+  <div class="row2"><button class="pri" id="aGo">ورود</button><button class="sec" id="aX">بستن</button></div>
+  <button id="aS" style="color:var(--lake);font-size:.85rem;text-align:start">حساب ندارم، ثبت‌نام</button></div></div>
+
+<div class="ov" id="nw"><div class="box"><h3>گفتگوی جدید</h3>
+  <div class="tabs"><button class="on" data-t="dm">پیام خصوصی</button><button data-t="gr">گروه جدید</button><button data-t="jn">پیوستن با کد</button></div>
+  <div id="tdm"><input id="fu" type="text" placeholder="نام کاربری طرف مقابل" dir="ltr" autocapitalize="off"><div class="res" id="fr"></div></div>
+  <div id="tgr" style="display:none"><input id="gt" type="text" placeholder="نام گروه" maxlength="40"><button class="pri" id="gMk" style="margin-top:8px;width:100%">ساخت گروه</button></div>
+  <div id="tjn" style="display:none"><input id="jc" type="text" placeholder="کد دعوت یا لینک" dir="ltr" autocapitalize="off"><button class="pri" id="jGo" style="margin-top:8px;width:100%">پیوستن</button></div>
+  <div class="err" id="nE"></div><button class="sec" id="nX">بستن</button></div></div>
+
+<div class="ov" id="inf"><div class="box"><h3 id="iT"></h3><div id="iB"></div><div class="err" id="iE"></div><div class="row2" id="iA"></div><button class="sec" id="iX">بستن</button></div></div>
+
+<div class="menu" id="mn"><div class="sheet" id="mnS"></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const SB = 'https://oeehbcttertgewkhfzes.supabase.co', SBK = 'sb_publishable__6iqYESMfzjNeukvnh_Zww_THGAbnKB', TK = 'cc_trade_tok';
+const fd = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const div = (a, b) => ~~(a / b);
+function g2j(gy, gm, gd) { const gdm = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334], g2 = gm > 2 ? gy + 1 : gy; let days = 355666 + 365 * gy + div(g2 + 3, 4) - div(g2 + 99, 100) + div(g2 + 399, 400) + gd + gdm[gm - 1], jy = -1595 + 33 * div(days, 12053); days %= 12053; jy += 4 * div(days, 1461); days %= 1461; if (days > 365) { jy += div(days - 1, 365); days = (days - 1) % 365; } const jm = days < 186 ? 1 + div(days, 31) : 7 + div(days - 186, 30), jd = 1 + (days < 186 ? days % 31 : (days - 186) % 30); return [jy, jm, jd]; }
+const JM = ['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'];
+const jD = t => { const d = new Date(t), j = g2j(d.getFullYear(), d.getMonth() + 1, d.getDate()); return fd(j[2]) + ' ' + JM[j[1] - 1] + ' ' + fd(j[0]); };
+const dk = t => { const d = new Date(t); return d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate(); };
+const hm = t => { const d = new Date(t); return fd(String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')); };
+const when = t => { const n = Date.now(), d = new Date(t); if (dk(t) === dk(n)) return hm(t); if (dk(t) === dk(n - 864e5)) return 'دیروز'; return fd(g2j(d.getFullYear(), d.getMonth() + 1, d.getDate())[2]) + ' ' + JM[g2j(d.getFullYear(), d.getMonth() + 1, d.getDate())[1] - 1]; };
+const COLS = ['#2ec4b6', '#ffb454', '#ff8fa3', '#9b8cff', '#7aa7ff', '#b8e986', '#ff9e7a', '#5ec8ff'];
+const colOf = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLS[h % COLS.length]; };
+const rich = t => esc(t).split(/(https?:\/\/[^\s<]+)/g).map((p, i) => i % 2 ? '<a href="' + p + '" target="_blank" rel="noopener noreferrer">' + p + '</a>' : p).join('');
+
+let tok = null, me = null, chats = [], cur = null, msgs = new Map(), rev = 0, hasOlder = false, reply = null, busy = false, timer = 0, lastList = 0;
+try { tok = JSON.parse(localStorage.getItem(TK) || 'null'); } catch (e) {}
+const rpc = (fn, a) => fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(a) }).then(r => r.json());
+const api = (fn, a) => rpc(fn, Object.assign({ tok }, a || {})).then(r => { if (r && r.error === 'auth') { signedOut(); } return r; });
+function note(m) { $('note').textContent = m || ''; $('note').className = m ? 'on' : ''; }
+
+// ---------- account ----------
+function signedOut() { tok = null; me = null; chats = []; cur = null; try { localStorage.removeItem(TK); } catch (e) {} drawList(); closeChat(); $('acct').textContent = 'ورود'; note('برای استفاده از پیام‌رسان وارد حساب شو.'); }
+function authDlg() {
+  let reg = false; const set = () => { $('aT').textContent = reg ? 'ثبت‌نام' : 'ورود به حساب'; $('aGo').textContent = reg ? 'ساخت حساب' : 'ورود'; $('aS').textContent = reg ? 'حساب دارم، ورود' : 'حساب ندارم، ثبت‌نام'; $('aE').textContent = ''; };
+  set(); $('auth').classList.add('on'); $('aU').focus();
+  $('aX').onclick = () => $('auth').classList.remove('on'); $('aS').onclick = () => { reg = !reg; set(); };
+  $('aGo').onclick = async () => {
+    $('aE').textContent = ''; $('aGo').disabled = true;
+    try { const r = await rpc(reg ? 'trade_register' : 'trade_login', { u: $('aU').value, p: $('aP').value }); if (!r || !r.ok) $('aE').textContent = (r && r.error) || 'خطا در ارتباط با سرور.'; else { tok = r.token; try { localStorage.setItem(TK, JSON.stringify(tok)); } catch (e) {} $('aP').value = ''; $('auth').classList.remove('on'); note(''); await refreshList(true); afterLogin(); } }
+    catch (e) { $('aE').textContent = 'اتصال به سرور برقرار نشد. اینترنت یا فیلترشکن را بررسی کن.'; }
+    $('aGo').disabled = false;
+  };
+}
+$('acct').onclick = async () => { if (!tok) return authDlg(); if (!confirm('از حساب «' + me + '» خارج می‌شوی؟ گفتگوهایت روی سرور می‌ماند.')) return; try { await rpc('trade_logout', { tok }); } catch (e) {} signedOut(); };
+
+// ---------- chat list ----------
+async function refreshList(force) {
+  if (!tok) return; lastList = Date.now();
+  try { const r = await api('msg_chats'); if (!r || !r.ok) return; me = r.me; chats = r.chats || []; $('acct').textContent = me; drawList(); } catch (e) { if (force) note('اتصال به سرور برقرار نشد.'); }
+}
+function drawList() {
+  const q = $('q').value.trim().toLowerCase(), L = chats.filter(c => !q || (c.title || '').toLowerCase().includes(q)), tot = chats.reduce((a, c) => a + (+c.unread || 0), 0);
+  document.title = (tot ? '(' + fd(tot) + ') ' : '') + 'پیام‌رسان';
+  if (!tok) { $('list').innerHTML = '<div class="empty">برای شروع وارد شو.<br><br><button class="pri" id="li">ورود / ثبت‌نام</button></div>'; $('li').onclick = authDlg; return; }
+  if (!L.length) { $('list').innerHTML = '<div class="empty">' + (chats.length ? 'گفتگویی با این نام پیدا نشد.' : 'هنوز گفتگویی نداری.<br>با «＋» یک پیام خصوصی بفرست یا گروه بساز.') + '</div>'; return; }
+  $('list').innerHTML = L.map(c => '<button class="ci' + (cur && cur.id === c.id ? ' on' : '') + '" data-id="' + c.id + '" role="listitem"><span class="av" style="background:' + colOf(c.title) + '">' + (c.kind === 'group' ? '👥' : esc((c.title || '?')[0].toUpperCase())) + '</span><span class="mid"><span class="nm"><b>' + esc(c.title || '') + '</b><small>' + (c.last ? when(c.last.at) : '') + '</small></span><span class="pv"><span>' + (c.last ? (c.last.del ? 'پیام حذف شد' : (c.kind === 'group' && c.last.u ? esc(c.last.u) + ': ' : '') + esc(c.last.b)) : 'گفتگوی جدید') + '</span>' + (+c.unread ? '<i class="badge">' + fd(c.unread) + '</i>' : '') + '</span></span></button>').join('');
+}
+$('list').onclick = e => { const b = e.target.closest('.ci'); if (b) openChat(+b.dataset.id); };
+$('q').oninput = drawList;
+
+// ---------- one chat ----------
+const near = () => { const m = $('msgs'); return m.scrollHeight - m.scrollTop - m.clientHeight < 140; };
+const toEnd = () => { const m = $('msgs'); m.scrollTop = m.scrollHeight; };
+async function openChat(id) {
+  const c = chats.find(x => x.id === id); if (!c) return; cur = c; msgs = new Map(); rev = 0; reply = null; drawReply();
+  $('app').classList.add('chat'); $('main').classList.add('open'); $('hdN').textContent = c.title; $('hdS').textContent = c.kind === 'group' ? fd(c.members) + ' عضو' : 'گفتگوی خصوصی'; $('msgs').innerHTML = ''; drawList();
+  await load(true); $('txt').focus({ preventScroll: true });
+}
+function closeChat() { cur = null; $('app').classList.remove('chat'); $('main').classList.remove('open'); drawList(); }
+$('back').onclick = closeChat;
+async function load(first) {
+  if (!cur || !tok) return; const id = cur.id;
+  try {
+    const r = await api('msg_fetch', first ? { cid: id } : { cid: id, since: rev }); if (!cur || cur.id !== id) return;
+    if (!r || !r.ok) { if (r && r.error === 'access') { closeChat(); refreshList(); } return; }
+    const stick = first || near(); if (first) hasOlder = !!r.full; r.msgs.forEach(m => msgs.set(m.id, m)); rev = Math.max(rev, r.rev || 0); draw(stick);
+    if (!first && r.msgs.length) refreshList();
+  } catch (e) {}
+}
+function draw(stick) {
+  const box = $('msgs'), all = [...msgs.values()].sort((a, b) => (a.pend ? 1e18 : a.id) - (b.pend ? 1e18 : b.id)), isG = cur && cur.kind === 'group'; let h = hasOlder ? '<button class="more" id="older">پیام‌های قدیمی‌تر</button>' : '', day = '';
+  all.forEach(m => {
+    const k = dk(m.at); if (k !== day) { day = k; h += '<div class="day">' + jD(m.at) + '</div>'; }
+    h += '<div class="row ' + (m.mine ? 'mine' : 'their') + '"><div class="b' + (m.del ? ' del' : '') + '" data-id="' + m.id + '">' + (isG && !m.mine ? '<span class="who" style="color:' + colOf(m.u) + '">' + esc(m.u || 'کاربر حذف‌شده') + '</span>' : '') +
+      (m.rpl ? '<span class="rp" data-go="' + m.rpl.id + '"><b>' + esc(m.rpl.u || '') + '</b>' + (m.rpl.b ? esc(m.rpl.b) : 'پیام حذف شد') + '</span>' : '') + (m.del ? 'این پیام حذف شد' : rich(m.body)) + '<span class="tm">' + (m.ed && !m.del ? 'ویرایش‌شده · ' : '') + hm(m.at) + (m.pend ? ' ⏳' : '') + '</span></div></div>';
+  });
+  const keep = box.scrollHeight - box.scrollTop; box.innerHTML = h; if (stick) toEnd(); else box.scrollTop = box.scrollHeight - keep;
+  const ob = $('older'); if (ob) ob.onclick = older;
+}
+async function older() {
+  if (!cur) return; const first = Math.min(...[...msgs.keys()].filter(x => x > 0)); if (!isFinite(first)) return;
+  const r = await api('msg_fetch', { cid: cur.id, bef: first }); if (!r || !r.ok) return; hasOlder = !!r.full; r.msgs.forEach(m => msgs.set(m.id, m)); draw(false);
+}
+$('msgs').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { const el = $('msgs').querySelector('[data-id="' + g.dataset.go + '"]'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.animate([{ outline: '2px solid #ffb454' }, { outline: '2px solid transparent' }], 1200); } return; }
+  if (e.target.closest('a')) return; const b = e.target.closest('.b'); if (b) msgMenu(+b.dataset.id);
+});
+function msgMenu(id) {
+  const m = msgs.get(id); if (!m || m.del || m.pend) return; const isOwner = cur.kind === 'group' && cur.mine;
+  $('mnS').innerHTML = '<button data-a="re">↩ پاسخ</button><button data-a="cp">⧉ کپی متن</button>' + (m.mine ? '<button data-a="ed">✎ ویرایش</button>' : '') + (m.mine || isOwner ? '<button class="x" data-a="del">🗑 حذف</button>' : '');
+  $('mn').classList.add('on'); $('mnS').onclick = async e => {
+    const a = e.target.closest('button'); if (!a) return; $('mn').classList.remove('on');
+    if (a.dataset.a === 're') { reply = m; drawReply(); $('txt').focus(); }
+    else if (a.dataset.a === 'cp') { try { await navigator.clipboard.writeText(m.body); } catch (x) {} }
+    else if (a.dataset.a === 'ed') { const t = prompt('ویرایش پیام:', m.body); if (t != null && t.trim() && t !== m.body) { const r = await api('msg_edit', { mid: id, txt: t }); if (r && r.ok) load(); else note('ویرایش انجام نشد.'); } }
+    else if (a.dataset.a === 'del') { if (confirm('این پیام برای همه حذف شود؟')) { const r = await api('msg_delete', { mid: id }); if (r && r.ok) load(); } }
+  };
+}
+$('mn').onclick = e => { if (e.target === $('mn')) $('mn').classList.remove('on'); };
+function drawReply() { $('rbar').style.display = reply ? 'flex' : 'none'; if (reply) $('rtxt').innerHTML = '<b>پاسخ به ' + esc(reply.u || '') + '</b>' + esc((reply.body || '').slice(0, 80)); }
+$('rx').onclick = () => { reply = null; drawReply(); };
+
+// ---------- sending ----------
+async function send() {
+  const t = $('txt').value.trim(); if (!t || !cur || busy) return; busy = true; $('send').disabled = true;
+  const tmp = -Date.now(), rp = reply; msgs.set(tmp, { id: tmp, body: t, mine: true, u: me, at: new Date().toISOString(), pend: true, rpl: rp ? { id: rp.id, u: rp.u, b: (rp.body || '').slice(0, 60) } : null });
+  $('txt').value = ''; grow(); reply = null; drawReply(); draw(true);
+  try { const r = await api('msg_send', { cid: cur.id, txt: t, rply: rp ? rp.id : null }); msgs.delete(tmp); if (!r || !r.ok) { note((r && r.error) || 'ارسال نشد.'); $('txt').value = t; grow(); setTimeout(() => note(''), 4000); } await load(); refreshList(); }
+  catch (e) { msgs.delete(tmp); $('txt').value = t; draw(false); note('ارسال نشد؛ اینترنت را بررسی کن.'); setTimeout(() => note(''), 4000); }
+  busy = false; $('send').disabled = false; $('txt').focus();
+}
+const grow = () => { const t = $('txt'); t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; };
+$('txt').oninput = grow; $('send').onclick = send;
+$('txt').onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send(); } };
+
+// ---------- new chat / group / join ----------
+function nwTab(t) { document.querySelectorAll('#nw .tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('tdm').style.display = t === 'dm' ? '' : 'none'; $('tgr').style.display = t === 'gr' ? '' : 'none'; $('tjn').style.display = t === 'jn' ? '' : 'none'; $('nE').textContent = ''; }
+$('newB').onclick = () => { if (!tok) return authDlg(); $('nw').classList.add('on'); nwTab('dm'); $('fu').value = ''; $('fr').innerHTML = ''; $('fu').focus(); };
+document.querySelectorAll('#nw .tabs button').forEach(b => b.onclick = () => nwTab(b.dataset.t));
+$('nX').onclick = () => $('nw').classList.remove('on');
+let ft = 0;
+$('fu').oninput = () => { clearTimeout(ft); ft = setTimeout(async () => { const v = $('fu').value.trim(); if (v.length < 2) { $('fr').innerHTML = ''; return; } const r = await api('msg_find', { q: v }); if (r && r.ok) $('fr').innerHTML = r.users.length ? r.users.map(u => '<button data-u="' + esc(u) + '">' + esc(u) + '</button>').join('') : '<p style="margin-top:6px">کاربری با این نام پیدا نشد.</p>'; }, 300); };
+$('fu').onkeydown = e => { if (e.key === 'Enter') startDm($('fu').value); };
+$('fr').onclick = e => { const b = e.target.closest('button'); if (b) startDm(b.dataset.u); };
+async function startDm(u) { if (!u.trim()) return; const r = await api('msg_start_dm', { other: u }); if (!r || !r.ok) { $('nE').textContent = (r && r.error) || 'خطا'; return; } $('nw').classList.remove('on'); await refreshList(true); openChat(r.chat); }
+$('gMk').onclick = async () => { const r = await api('msg_create_group', { ttl: $('gt').value }); if (!r || !r.ok) { $('nE').textContent = (r && r.error) || 'خطا'; return; } $('gt').value = ''; $('nw').classList.remove('on'); await refreshList(true); openChat(r.chat); };
+async function joinCode(v) { const code = (v.match(/join=([a-z0-9]+)/i) || [0, v.trim()])[1]; const r = await api('msg_join', { code }); if (!r || !r.ok) return (r && r.error) || 'خطا'; $('nw').classList.remove('on'); await refreshList(true); openChat(r.chat); return ''; }
+$('jGo').onclick = async () => { $('nE').textContent = await joinCode($('jc').value) || ''; };
+
+// ---------- chat info ----------
+async function showInfo() {
+  if (!cur) return; const r = await api('msg_info', { cid: cur.id }); if (!r || !r.ok) return;
+  $('iT').textContent = r.kind === 'group' ? r.title : cur.title; $('iE').textContent = '';
+  let h = '';
+  if (r.kind === 'group') h += '<p>کد دعوت — هر کس این لینک را باز کند و وارد حساب شود می‌تواند عضو شود:</p><div class="inv" id="invl">' + esc(location.origin + location.pathname + '#join=' + r.invite) + '</div>';
+  h += '<p style="margin-top:6px">' + (r.kind === 'group' ? 'اعضا (' + fd(r.members.length) + ')' : 'اعضا') + '</p>' + r.members.map(m => '<div class="mem"><span>' + esc(m.u) + '</span>' + (m.role === 'owner' ? '<small>مالک</small>' : '') + '</div>').join('');
+  $('iB').innerHTML = h;
+  $('iA').innerHTML = (r.kind === 'group' ? '<button class="sec" id="cpI">کپی لینک</button>' + (r.mine ? '<button class="sec" id="rnG">تغییر نام</button>' : '') : '') + '<button class="dng" id="lvG">' + (r.kind === 'group' ? 'خروج از گروه' : 'حذف گفتگو') + '</button>';
+  $('inf').classList.add('on');
+  if ($('cpI')) $('cpI').onclick = async () => { try { await navigator.clipboard.writeText($('invl').textContent); $('cpI').textContent = 'کپی شد ✓'; } catch (e) {} };
+  if ($('rnG')) $('rnG').onclick = async () => { const t = prompt('نام تازه‌ی گروه:', r.title); if (t && t.trim()) { const x = await api('msg_rename', { cid: cur.id, ttl: t }); if (x && x.ok) { $('inf').classList.remove('on'); await refreshList(true); const c = chats.find(z => z.id === cur.id); if (c) { cur = c; $('hdN').textContent = c.title; } } else $('iE').textContent = (x && x.error) || 'انجام نشد.'; } };
+  $('lvG').onclick = async () => { if (!confirm(r.kind === 'group' ? 'از این گروه خارج می‌شوی؟' : 'این گفتگو از فهرست تو حذف شود؟ (اگر یکی از شما دوباره پیام بدهد، دوباره ظاهر می‌شود.)')) return; await api('msg_leave', { cid: cur.id }); $('inf').classList.remove('on'); closeChat(); refreshList(true); };
+}
+$('infoB').onclick = showInfo; $('hdT').onclick = showInfo; $('iX').onclick = () => $('inf').classList.remove('on');
+document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('on'); }));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.ov.on,.menu.on').forEach(o => o.classList.remove('on')); } });
+
+// ---------- polling (fast when the tab is visible, slow when hidden) ----------
+function tick() {
+  clearTimeout(timer); const vis = !document.hidden;
+  if (tok) { if (cur) load(); if (Date.now() - lastList > (vis ? 6000 : 30000)) refreshList(); }
+  timer = setTimeout(tick, vis ? 2500 : 12000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && tok) { refreshList(); if (cur) load(); } });
+async function afterLogin() { const m = location.hash.match(/join=([a-z0-9]+)/i); if (m && tok) { history.replaceState(null, '', location.pathname); const e = await joinCode(m[1]); if (e) note(e); } }
+(async () => {
+  drawList(); if (!tok) note('برای استفاده از پیام‌رسان وارد حساب شو.'); else { await refreshList(true); await afterLogin(); }
+  if (!tok && /join=/.test(location.hash)) authDlg();
+  tick();
+})();
+</script>
+</body>
+</html>
