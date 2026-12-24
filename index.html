@@ -1101,8 +1101,12 @@ const pcs = {};
 const COLORS = ['#2ec4b6', '#ffb454', '#ff8fa3', '#9b8cff', '#7bd88f', '#5bb8ff'];
 const colorOf = (s) => COLORS[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % COLORS.length];
 
-if (!/^#[fd]\//.test(location.hash)) $('room').value = decodeURIComponent(location.hash.slice(1));
+if (!/^#([fd]|gc)\//.test(location.hash)) $('room').value = decodeURIComponent(location.hash.slice(1));
 $('name').value = localStorage.getItem('cc-name') || '';
+// تماس گروهی از پیام‌رسان: #gc/<اتاق>/<رمز> — اتاق و رمز پر می‌شوند و فقط باید «ورود» را بزنی
+{ const g = /^#gc\/([A-Za-z0-9_-]{1,40})\/([A-Za-z0-9]{4,40})$/.exec(location.hash);
+  if (g) { $('room').value = g[1]; $('pw').value = g[2]; $('cap').value = '12'; $('room').readOnly = true; $('pw').readOnly = true;
+    $('err').style.color = '#9fd8d2'; $('err').textContent = 'تماس گروهی آماده است؛ نامت را بررسی کن و «ورود به اتاق» را بزن.'; setTimeout(() => $('go').focus(), 300); } }
 
 // Fill the tile when the video has a similar shape (little is cropped);
 // otherwise show the whole picture (e.g. a vertical phone video on a wide screen). Screens are never cropped.
