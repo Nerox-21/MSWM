@@ -125,6 +125,7 @@ a.ib{text-decoration:none;color:var(--mist)}
 #lb img{max-width:100%;max-height:92dvh;border-radius:8px}
 #lb a{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;padding:6px 14px;border-radius:99px;background:rgba(255,255,255,.14);color:#fff;text-decoration:none;font-size:.8rem}
 .box.pf{padding:0;gap:0;overflow:auto}
+.sysm{align-self:center;margin:8px auto;max-width:92%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.07);color:var(--mute);font-size:.76rem;text-align:center}.sysm b{color:var(--mist);font-weight:600}.sysm button{padding:3px 12px;border-radius:99px;background:var(--lake);color:#06201d;font-weight:700;font-size:.74rem}.sysm.end{opacity:.85}
 .hero{position:relative;padding:22px 16px 0;background:linear-gradient(160deg,var(--hc,#2ec4b6) 0%,rgba(15,30,43,.0) 140%),var(--deep);display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center}
 .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(15,30,43,0) 35%,var(--deep) 100%);pointer-events:none}
 .hero>*{position:relative}
@@ -324,6 +325,13 @@ function draw(stick) {
   const box = $('msgs'), all = [...msgs.values()].sort((a, b) => (a.pend ? 1e18 : a.id) - (b.pend ? 1e18 : b.id)), isG = cur && cur.kind === 'group'; let h = hasOlder ? '<button class="more" id="older">پیام‌های قدیمی‌تر</button>' : '', day = '';
   all.forEach(m => {
     const k = dk(m.at); if (k !== day) { day = k; h += '<div class="day">' + jD(m.at) + '</div>'; }
+    if (!m.del && !m.pend && /^(?:📞|📴) تماس/.test(m.body || '')) {
+      const nm = esc(m.dn || m.u || 'کاربر'), fresh = Date.now() - new Date(m.at).getTime() < 600000, tm = new Date(m.at).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+      if (m.body.startsWith('📞')) h += '<div class="sysm">📞 <span><b>' + nm + '</b> تماس را شروع کرد · ' + tm + '</span>' + (fresh && !m.mine && !all.some(x => x.id > m.id && !x.del && (x.body || '').startsWith('📴')) ? '<button data-call="1">پیوستن</button>' : '') + '</div>';
+      else { let st = null; for (const x of all) { if (x.id >= m.id) break; if (!x.del && x.body && x.body.startsWith('📞 تماس')) st = x; } const mn = st ? Math.max(0, Math.round((new Date(m.at) - new Date(st.at)) / 60000)) : null;
+        h += '<div class="sysm end">📴 <span>تماس تمام شد' + (mn !== null ? ' · مدت ' + (mn < 1 ? 'کمتر از ۱ دقیقه' : fd(mn) + ' دقیقه') : '') + '</span></div>'; }
+      return;
+    }
     h += '<div class="row ' + (m.mine ? 'mine' : 'their') + '"><div class="b' + (m.del ? ' del' : '') + '" data-id="' + m.id + '">' + (isG && !m.mine ? '<span class="who" style="color:' + (m.co || colOf(m.u)) + '">' + esc(m.dn || m.u || 'کاربر حذف‌شده') + '</span>' : '') +
       (m.rpl ? '<span class="rp" data-go="' + m.rpl.id + '"><b>' + esc(m.rpl.u || '') + '</b>' + (m.rpl.b ? esc(m.rpl.b) : m.rpl.a ? (m.rpl.a === 'img' ? '📷 عکس' : '📎 فایل') : 'پیام حذف شد') + '</span>' : '') + (m.del ? 'این پیام حذف شد' : attHtml(m.att) + rich(m.body)) + '<span class="tm">' + (m.ed && !m.del ? 'ویرایش‌شده · ' : '') + hm(m.at) + (m.pend ? ' ⏳' : '') + '</span></div></div>';
   });
@@ -335,6 +343,7 @@ async function older() {
   const r = await api('msg_fetch', { cid: cur.id, bef: first }); if (!r || !r.ok) return; hasOlder = !!r.full; r.msgs.forEach(m => msgs.set(m.id, m)); draw(false);
 }
 $('msgs').addEventListener('click', e => {
+  if (e.target.closest('[data-call]')) { if (cur) startCall(cur, false); return; }
   const g = e.target.closest('[data-go]'); if (g) { const el = $('msgs').querySelector('[data-id="' + g.dataset.go + '"]'); if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.animate([{ outline: '2px solid #ffb454' }, { outline: '2px solid transparent' }], 1200); } return; }
   const im = e.target.closest('[data-im]'); if (im) { $('lbI').src = im.dataset.im; $('lbD').href = im.dataset.im; $('lb').classList.add('on'); return; }
   if (e.target.closest('a')) return; const b = e.target.closest('.b'); if (b) msgMenu(+b.dataset.id);
