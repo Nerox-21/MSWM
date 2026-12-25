@@ -485,15 +485,15 @@ async function showInfo() {
   $('lvG').onclick = async () => { if (!confirm('از این گروه خارج می‌شوی؟')) return; await api('msg_leave', { cid: cur.id }); closeInf(); closeChat(); refreshList(true); };
 }
 const openInfo = () => { if (cur) (cur.kind === 'dm' ? showProfile(cur.uname, false) : showInfo()); };
-$('callB').onclick = () => {
-  if (!cur || cur.kind !== 'group' || cur.chan) return; const can = !roOf(cur);
-  $('mnS').innerHTML = '<div style="padding:8px 12px;color:var(--mute);font-size:.8rem">تماس صوتی/تصویری گروه — دوربین را بعد از ورود می‌توانی روشن کنی</div>' + (can ? '<button data-a="an">📞 شروع تماس و خبر دادن به گروه</button>' : '') + '<button data-a="go">🎙 ورود بدون خبر دادن</button>'; $('mn').classList.add('on');
-  $('mnS').onclick = async ev => { const bt = ev.target.closest('button'); if (!bt) return; $('mn').classList.remove('on');
-    const r = await api('msg_info', { cid: cur.id }); if (!r || !r.ok || !r.invite) { note('تماس آماده نشد.'); setTimeout(() => note(''), 3000); return; }
-    let nm = ''; try { const pr = await api('msg_profile_get', { uname: me }); nm = (pr && pr.dn) || me; } catch (e) { nm = me; }
-    try { localStorage.setItem('cc-name', nm); } catch (e) {}
-    if (bt.dataset.a === 'an') await api('msg_send', { cid: cur.id, txt: '📞 تماس گروهی شروع شد — برای پیوستن دکمه 📞 بالای صفحه را بزن.' });
-    location.href = 'index.html#gc/g' + cur.id + '/' + r.invite; }; };
+$('callB').onclick = async () => {
+  if (!cur || cur.kind !== 'group' || cur.chan) return; const b = $('callB'); b.disabled = true;
+  const r = await api('msg_info', { cid: cur.id }); if (!r || !r.ok || !r.invite) { b.disabled = false; note('تماس آماده نشد.'); setTimeout(() => note(''), 3000); return; }
+  let nm = me; try { const pr = await api('msg_profile_get', { uname: me }); if (pr && pr.dn) nm = pr.dn; } catch (e) {}
+  try { localStorage.setItem('cc-name', nm); } catch (e) {}
+  // اگر در ۱۰ دقیقه‌ی اخیر کسی تماس را اعلام نکرده، به گروه خبر بده
+  const recent = [...msgs.values()].some(m => !m.del && /^📞 تماس گروهی/.test(m.body || '') && Date.now() - new Date(m.at).getTime() < 600000);
+  if (!roOf(cur) && !recent) { try { await api('msg_send', { cid: cur.id, txt: '📞 تماس گروهی شروع شد — برای پیوستن دکمه 📞 بالای صفحه را بزن.' }); } catch (e) {} }
+  location.href = 'index.html#gc/g' + cur.id + '/' + r.invite; };
 $('infoB').onclick = openInfo; $('hdT').onclick = openInfo;
 document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('on'); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.ov.on,.menu.on').forEach(o => o.classList.remove('on')); } });
