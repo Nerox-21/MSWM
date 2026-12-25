@@ -194,6 +194,7 @@ a.ib{text-decoration:none;color:var(--mist)}
 
 <div class="ov" id="inf"><div class="box" id="iBox"></div></div>
 
+<div id="callBn" style="display:none;position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:70;align-items:center;gap:10px;padding:10px 14px;border-radius:16px;background:#12303a;border:1px solid var(--lake);box-shadow:0 10px 30px rgba(0,0,0,.5);font-size:.88rem"></div>
 <div id="lb"><a id="lbD" target="_blank" rel="noopener">باز کردن / ذخیره</a><img id="lbI" alt=""></div>
 <input type="file" id="fIn" hidden>
 <div class="menu" id="mn"><div class="sheet" id="mnS"></div></div>
@@ -277,7 +278,7 @@ $('acct').onclick = () => { if (!tok) return authDlg(); showProfile(me); };
 // ---------- chat list ----------
 async function refreshList(force) {
   if (!tok) return; lastList = Date.now();
-  try { const r = await api('msg_chats'); if (!r || !r.ok) return; me = r.me; chats = r.chats || []; $('acct').textContent = me; if (cur) { const c = chats.find(z => z.id === cur.id); if (c) { cur = c; $('callB').style.display = c.kind === 'group' && !c.chan ? '' : 'none'; const ro = roOf(c); $('comp').style.display = ro ? 'none' : ''; $('ro').style.display = ro ? 'block' : 'none'; $('ro').textContent = c.chan ? 'فقط مالک و مدیران کانال می‌توانند پیام بفرستند.' : 'فقط مالک و مدیران می‌توانند در این گروه پیام بدهند.'; } } drawList(); } catch (e) { if (force) note('اتصال به سرور برقرار نشد.'); }
+  try { const r = await api('msg_chats'); if (!r || !r.ok) return; me = r.me; chats = r.chats || []; $('acct').textContent = me; checkCalls(); if (cur) { const c = chats.find(z => z.id === cur.id); if (c) { cur = c; $('callB').style.display = (c.kind === 'group' && !c.chan) || (c.kind === 'dm' && !isSaved(c)) ? '' : 'none'; const ro = roOf(c); $('comp').style.display = ro ? 'none' : ''; $('ro').style.display = ro ? 'block' : 'none'; $('ro').textContent = c.chan ? 'فقط مالک و مدیران کانال می‌توانند پیام بفرستند.' : 'فقط مالک و مدیران می‌توانند در این گروه پیام بدهند.'; } } drawList(); } catch (e) { if (force) note('اتصال به سرور برقرار نشد.'); }
 }
 function drawList() {
   const q = $('q').value.trim().toLowerCase(), L = chats.filter(c => !isSaved(c)).filter(c => !q || (c.title || '').toLowerCase().includes(q)), tot = chats.reduce((a, c) => a + (+c.unread || 0), 0);
@@ -299,7 +300,7 @@ const near = () => { const m = $('msgs'); return m.scrollHeight - m.scrollTop - 
 const toEnd = () => { const m = $('msgs'); m.scrollTop = m.scrollHeight; };
 async function openChat(id) {
   const c = chats.find(x => x.id === id); if (!c) return; cur = c; msgs = new Map(); rev = 0; reply = null; drawReply();
-  $('app').classList.add('chat'); $('main').classList.add('open'); $('hdN').textContent = isSaved(c) ? 'پیام‌های ذخیره‌شده' : (c.chan ? '📢 ' : '') + c.title; $('hdA').innerHTML = isSaved(c) ? '<span class="av sm" style="background:linear-gradient(135deg,#5ec8ff,#2ec4b6)">🔖</span>' : avHtml(c.uname || c.title, '', '', 'sm', c.kind === 'group' ? (c.chan ? 'chan' : true) : false, c.pic); $('hdS').textContent = isSaved(c) ? 'فقط تو می‌بینی' : c.kind === 'group' ? fd(c.members) + (c.chan ? ' مشترک' : ' عضو') + (c.pub ? ' · عمومی' : ' · خصوصی') : '@' + c.uname; $('callB').style.display = c.kind === 'group' && !c.chan ? '' : 'none'; const ro = roOf(c); $('ro').textContent = c.chan ? 'فقط مالک و مدیران کانال می‌توانند پیام بفرستند.' : 'فقط مالک و مدیران می‌توانند در این گروه پیام بدهند.'; $('comp').style.display = ro ? 'none' : ''; $('ro').style.display = ro ? 'block' : 'none'; $('msgs').innerHTML = ''; drawList();
+  $('app').classList.add('chat'); $('main').classList.add('open'); $('hdN').textContent = isSaved(c) ? 'پیام‌های ذخیره‌شده' : (c.chan ? '📢 ' : '') + c.title; $('hdA').innerHTML = isSaved(c) ? '<span class="av sm" style="background:linear-gradient(135deg,#5ec8ff,#2ec4b6)">🔖</span>' : avHtml(c.uname || c.title, '', '', 'sm', c.kind === 'group' ? (c.chan ? 'chan' : true) : false, c.pic); $('hdS').textContent = isSaved(c) ? 'فقط تو می‌بینی' : c.kind === 'group' ? fd(c.members) + (c.chan ? ' مشترک' : ' عضو') + (c.pub ? ' · عمومی' : ' · خصوصی') : '@' + c.uname; $('callB').style.display = (c.kind === 'group' && !c.chan) || (c.kind === 'dm' && !isSaved(c)) ? '' : 'none'; const ro = roOf(c); $('ro').textContent = c.chan ? 'فقط مالک و مدیران کانال می‌توانند پیام بفرستند.' : 'فقط مالک و مدیران می‌توانند در این گروه پیام بدهند.'; $('comp').style.display = ro ? 'none' : ''; $('ro').style.display = ro ? 'block' : 'none'; $('msgs').innerHTML = ''; drawList();
   await load(true); $('txt').focus({ preventScroll: true });
 }
 function closeChat() { cur = null; att = null; drawAtt(); $('app').classList.remove('chat'); $('main').classList.remove('open'); drawList(); }
@@ -485,15 +486,28 @@ async function showInfo() {
   $('lvG').onclick = async () => { if (!confirm('از این گروه خارج می‌شوی؟')) return; await api('msg_leave', { cid: cur.id }); closeInf(); closeChat(); refreshList(true); };
 }
 const openInfo = () => { if (cur) (cur.kind === 'dm' ? showProfile(cur.uname, false) : showInfo()); };
-$('callB').onclick = async () => {
-  if (!cur || cur.kind !== 'group' || cur.chan) return; const b = $('callB'); b.disabled = true;
-  const r = await api('msg_info', { cid: cur.id }); if (!r || !r.ok || !r.invite) { b.disabled = false; note('تماس آماده نشد.'); setTimeout(() => note(''), 3000); return; }
+async function startCall(c, announce) {
+  const dm = c.kind === 'dm';
+  const r = dm ? await api('msg_call', { cid: c.id }) : await api('msg_info', { cid: c.id }); const key = r && r.ok ? (dm ? r.key : r.invite) : null;
+  if (!key) { note('تماس آماده نشد.'); setTimeout(() => note(''), 3000); return; }
   let nm = me; try { const pr = await api('msg_profile_get', { uname: me }); if (pr && pr.dn) nm = pr.dn; } catch (e) {}
   try { localStorage.setItem('cc-name', nm); } catch (e) {}
-  // اگر در ۱۰ دقیقه‌ی اخیر کسی تماس را اعلام نکرده، به گروه خبر بده
-  const recent = [...msgs.values()].some(m => !m.del && /^📞 تماس گروهی/.test(m.body || '') && Date.now() - new Date(m.at).getTime() < 600000);
-  if (!roOf(cur) && !recent) { try { await api('msg_send', { cid: cur.id, txt: '📞 تماس گروهی شروع شد — برای پیوستن دکمه 📞 بالای صفحه را بزن.' }); } catch (e) {} }
-  location.href = 'index.html#gc/g' + cur.id + '/' + r.invite; };
+  if (announce) { const recent = cur && cur.id === c.id && [...msgs.values()].some(m => !m.del && /^📞 تماس/.test(m.body || '') && Date.now() - new Date(m.at).getTime() < 600000);
+    if (!recent && !roOf(c)) { try { await api('msg_send', { cid: c.id, txt: dm ? '📞 تماس شروع شد — برای پیوستن روی 📞 بزن.' : '📞 تماس گروهی شروع شد — برای پیوستن دکمه 📞 بالای صفحه را بزن.' }); } catch (e) {} } }
+  location.href = 'index.html#gc/' + (dm ? 'd' : 'g') + c.id + '/' + key;
+}
+$('callB').onclick = async () => { if (!cur || (cur.kind === 'group' && cur.chan) || isSaved(cur)) return; $('callB').disabled = true; await startCall(cur, true); $('callB').disabled = false; };
+// اعلان تماس ورودی: پیام «📞 تماس…» تازه از کسی دیگر
+let seenCall = null; const callSeen = new Set();
+function checkCalls() {
+  const first = seenCall === null; seenCall = true;
+  for (const c of chats) { const l = c.last; if (!l || l.del || !/^📞 تماس/.test(l.b || '') || callSeen.has(l.id)) continue; callSeen.add(l.id);
+    if (first || l.u === me || isSaved(c) || Date.now() - new Date(l.at).getTime() > 90000) continue;
+    const who = c.kind === 'dm' ? (c.title || c.uname) : (l.u || '') + ' در ' + c.title; const bn = $('callBn');
+    bn.innerHTML = '<span>📞 <b>' + esc(who) + '</b> تماس گرفت</span><button class="pri" id="cbJ">پیوستن</button><button class="ib" id="cbX" aria-label="بستن">✕</button>'; bn.style.display = 'flex';
+    $('cbJ').onclick = () => { bn.style.display = 'none'; startCall(c, false); }; $('cbX').onclick = () => { bn.style.display = 'none'; };
+    clearTimeout(checkCalls.t); checkCalls.t = setTimeout(() => { bn.style.display = 'none'; }, 60000); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) {} break; }
+}
 $('infoB').onclick = openInfo; $('hdT').onclick = openInfo;
 document.querySelectorAll('.ov').forEach(o => o.addEventListener('click', e => { if (e.target === o) o.classList.remove('on'); }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { document.querySelectorAll('.ov.on,.menu.on').forEach(o => o.classList.remove('on')); } });
