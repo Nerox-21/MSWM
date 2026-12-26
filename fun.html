@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1e2b">
+<title>سرگرمی</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--night:#0f1e2b;--deep:#16293a;--lift:#24394b;--lake:#2ec4b6;--sun:#ffd166;--mist:#eaf1f5;--mute:#8aa0b2;--bad:#ef5b5b;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--night);color:var(--mist);font-family:Vazirmatn,Tahoma,sans-serif;line-height:1.75;min-height:100dvh}
+button,input{font:inherit;color:inherit;border:0;background:none}
+button{cursor:pointer}button:disabled{opacity:.45;cursor:default}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 14px 10px;background:var(--deep);border-bottom:1px solid var(--line)}
+header b{flex:1;font-size:1.05rem}
+.ib{min-width:38px;height:38px;border-radius:99px;background:var(--lift);padding:0 12px;font-size:.82rem}
+main{max-width:520px;margin:0 auto;padding:16px 14px 40px;display:flex;flex-direction:column;gap:12px}
+.card{background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:.8rem;color:var(--mute);font-weight:600}
+.game{flex-direction:row;align-items:center;text-align:right;gap:14px}
+.game i{font-style:normal;font-size:1.8rem;width:58px;height:58px;border-radius:16px;background:rgba(255,209,102,.16);display:grid;place-items:center;flex:none}
+.game span{display:flex;flex-direction:column}.game small{color:var(--mute)}
+.pri{background:var(--lake);color:#06201d;font-weight:800;border-radius:14px;padding:11px}
+.sec{background:var(--lift);border-radius:14px;padding:11px;font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{padding:4px 14px;border-radius:99px;background:var(--night);border:1px solid var(--line);font-size:.86rem}
+.chips button.on{background:var(--lake);color:#06201d;border-color:var(--lake);font-weight:700}
+.row{display:flex;gap:8px;align-items:stretch}.row>input{flex:1;min-width:0}
+input{background:var(--night);border:1px solid var(--line);border-radius:12px;padding:9px 12px;outline:0;width:100%}
+input:focus{border-color:var(--lake)}
+input.ok{border-color:var(--lake)}input.no{border-color:var(--bad)}
+.code{font:800 2rem/1.6 ui-monospace,monospace;letter-spacing:.25em;text-align:center;direction:ltr;user-select:all;background:var(--night);border-radius:14px}
+.pl{display:flex;align-items:center;gap:8px}.pl b{flex:1;direction:ltr;text-align:right}.pl small{color:var(--mute)}.pl.off{opacity:.45}
+.top{position:sticky;top:58px;z-index:4;display:flex;align-items:center;gap:12px;background:var(--deep);border:1px solid var(--line);border-radius:18px;padding:8px 14px}
+.letter{font-size:2.4rem;font-weight:800;color:var(--sun);width:60px;text-align:center;line-height:1.5}
+.top span{flex:1;font-size:.82rem;color:var(--mute)}
+.tm{font:800 1.5rem ui-monospace,monospace;direction:ltr}.tm.low{color:var(--bad)}
+label{display:flex;flex-direction:column;gap:2px;font-size:.8rem;color:var(--mute)}label input{color:var(--mist);font-size:1rem}
+.an{display:flex;align-items:center;gap:8px;width:100%;text-align:right;padding:8px 10px;border-radius:12px;background:var(--night)}
+.an b{flex:1;font-weight:600}.an small{color:var(--mute);direction:ltr}.an em{font-style:normal;font-size:.76rem;color:var(--sun);min-width:30px;text-align:left}
+.an.bad{background:rgba(239,91,91,.18)}.an.bad b{text-decoration:line-through}
+.an.zero{opacity:.5}
+#msg{color:var(--sun);text-align:center;font-size:.86rem;min-height:1.5em}
+.hint{color:var(--mute);font-size:.8rem;text-align:center}
+</style>
+</head>
+<body>
+<header><button class="ib" id="back" aria-label="بازگشت">→</button><b id="title">سرگرمی</b><button class="ib" id="leave" hidden>خروج از بازی</button></header>
+<main><div id="msg" role="alert"></div><div id="v"></div></main>
+<script>
+const SB = 'https://oeehbcttertgewkhfzes.supabase.co', SBK = 'sb_publishable__6iqYESMfzjNeukvnh_Zww_THGAbnKB', TK = 'cc_trade_tok', GK = 'cc_nf_game';
+const CATS = ['اسم', 'فامیل', 'شهر', 'کشور', 'غذا', 'میوه', 'حیوان', 'اشیا', 'رنگ', 'گل', 'شغل', 'ماشین'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fd = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const en = s => String(s).replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+const norm = s => String(s || '').trim().replace(/[يكأإآۀة]/g, c => ({ 'ي': 'ی', 'ك': 'ک', 'أ': 'ا', 'إ': 'ا', 'آ': 'ا', 'ۀ': 'ه', 'ة': 'ه' }[c])).replace(/[ \u200c]/g, '');
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let tok = store.get(TK), view = 'hub', gid = store.get(GK), S = null, key = '', timer = 0, saveT = 0, run = 0;
+let opt = { rounds: 3, secs: 90, cats: new Set(CATS.slice(0, 8)) };
+const msg = (t, ms) => { $('msg').textContent = t || ''; clearTimeout(msg.t); if (t && ms !== 0) msg.t = setTimeout(() => { $('msg').textContent = ''; }, ms || 4000); };
+const rpc = (fn, a) => fetch(SB + '/rest/v1/rpc/' + fn, { method: 'POST', headers: { apikey: SBK, 'Content-Type': 'application/json' }, body: JSON.stringify(a) }).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+async function api(fn, a) {
+  try { const r = await rpc(fn, Object.assign({ tok }, a)); if (r && r.error === 'auth') { tok = null; store.set(TK, null); stop(); auth(); return null; } return r; }
+  catch (e) { msg(String(e.message) === '404' ? 'اول فایل game-setup.sql باید در سوپابیس اجرا شود.' : 'اتصال به سرور برقرار نشد.'); return null; }
+}
+function show(h) { $('v').innerHTML = h; $('v').style.cssText = 'display:flex;flex-direction:column;gap:12px'; scrollTo(0, 0); }
+function stop() { run++; clearTimeout(timer); }
+
+function hub() {
+  view = 'hub'; stop(); $('title').textContent = 'سرگرمی'; $('leave').hidden = true;
+  show('<button class="card game" id="gNf"><i>✍️</i><span><b>اسم‌فامیل</b><small>با دوستانت، ۲ تا ۱۲ نفر</small></span></button>' +
+    '<button class="card game" disabled><i>♟️</i><span><b>شطرنج</b><small>به‌زودی</small></span></button>');
+  $('gNf').onclick = () => { if (!tok) return auth(); if (gid) return enter(gid); setup(); };
+}
+function auth() {
+  view = 'auth'; let reg = false; $('title').textContent = 'ورود';
+  show('<div class="card"><h3>با همان حساب پیام‌رسان و شبیه‌ساز</h3><input id="aU" placeholder="نام کاربری" dir="ltr" autocomplete="username" autocapitalize="off"><input id="aP" type="password" placeholder="رمز" dir="ltr" autocomplete="current-password"><button class="pri" id="aGo">ورود</button><button class="sec" id="aS">حساب ندارم، ثبت‌نام</button></div>');
+  $('aS').onclick = () => { reg = !reg; $('aGo').textContent = reg ? 'ساخت حساب' : 'ورود'; $('aS').textContent = reg ? 'حساب دارم، ورود' : 'حساب ندارم، ثبت‌نام'; };
+  $('aGo').onclick = async () => { try { const r = await rpc(reg ? 'trade_register' : 'trade_login', { u: $('aU').value, p: $('aP').value }); if (!r || !r.ok) return msg((r && r.error) || 'خطا'); tok = r.token; store.set(TK, tok); setup(); } catch (e) { msg('اتصال به سرور برقرار نشد.'); } };
+}
+function setup() {
+  view = 'setup'; stop(); $('title').textContent = 'اسم‌فامیل'; $('leave').hidden = true;
+  const ch = (id, list, cur, f) => '<div class="chips" id="' + id + '">' + list.map(x => '<button data-v="' + x + '"' + (cur(x) ? ' class="on"' : '') + '>' + f(x) + '</button>').join('') + '</div>';
+  show('<div class="card"><h3>پیوستن به بازی دوستت</h3><div class="row"><input id="cd" inputmode="numeric" placeholder="کد بازی" maxlength="7" dir="ltr"><button class="sec" id="pst">جای‌گذاری</button></div><button class="pri" id="jn">پیوستن</button></div>' +
+    '<div class="card"><h3>ساخت بازی تازه — تعداد دور</h3>' + ch('oR', [3, 5, 7], x => x === opt.rounds, fd) + '<h3>زمان هر دور (ثانیه)</h3>' + ch('oS', [60, 90, 120, 180], x => x === opt.secs, fd) +
+    '<h3>موضوع‌ها</h3>' + ch('oC', CATS, x => opt.cats.has(x), x => x) + '<button class="pri" id="mk">ساخت بازی</button></div>');
+  const one = (id, k) => { $(id).onclick = e => { const b = e.target.closest('button'); if (!b) return; opt[k] = +b.dataset.v; [...$(id).children].forEach(x => x.classList.toggle('on', x === b)); }; };
+  one('oR', 'rounds'); one('oS', 'secs');
+  $('oC').onclick = e => { const b = e.target.closest('button'); if (!b) return; const v = b.dataset.v; opt.cats.has(v) ? opt.cats.delete(v) : opt.cats.add(v); b.classList.toggle('on', opt.cats.has(v)); };
+  $('pst').onclick = async () => { try { $('cd').value = (await navigator.clipboard.readText()).trim(); } catch (e) { msg('مرورگر اجازه نداد؛ کادر را نگه دار و «Paste» را بزن.'); } };
+  $('jn').onclick = async () => { const c = en($('cd').value).replace(/\D/g, ''); if (!c) return msg('کد بازی را وارد کن.'); const r = await api('nf_join', { cd: c }); if (!r) return; if (!r.ok) return msg(r.error); enter(r.game); };
+  $('mk').onclick = async () => { $('mk').disabled = true; const r = await api('nf_create', { rnds: opt.rounds, sec: opt.secs, cts: CATS.filter(c => opt.cats.has(c)) }); if (r && r.ok) return enter(r.game); if ($('mk')) $('mk').disabled = false; if (r) msg(r.error); };
+}
+function enter(id) { gid = id; store.set(GK, id); view = 'game'; key = ''; S = null; stop(); $('title').textContent = 'اسم‌فامیل'; $('leave').hidden = false; show('<p class="hint">در حال اتصال…</p>'); poll(run); }
+function quit() { stop(); gid = null; store.set(GK, null); setup(); }
+async function poll(my) {
+  const r = await api('nf_state', { gid }); if (my !== run) return;
+  if (r && !r.ok) { quit(); return msg('این بازی دیگر وجود ندارد.'); }
+  if (r) { const prev = S; S = r;
+    if (prev && prev.state === 'play' && r.state !== 'play' && $('f0')) { await save(false); if (my !== run) return; } // آخرین نوشته‌ها
+    render(); }
+  timer = setTimeout(() => poll(my), S && (S.state === 'play' || S.state === 'vote') ? 1200 : 2000);
+}
+const now = () => { clearTimeout(timer); run++; poll(run); };
+const vals = () => Object.fromEntries(S.cats.map((c, i) => [i, $('f' + i) ? $('f' + i).value : '']));
+const good = v => norm(v).length >= 2 && norm(v).startsWith(norm(S.letter));
+const save = stp => api('nf_save', { gid, a: vals(), stp });
+const plist = extra => (S.players || []).map(p => '<div class="pl' + (p.on ? '' : ' off') + '"><b>' + esc(p.name) + (p.id === S.me ? ' (تو)' : '') + '</b><small>' + extra(p) + '</small></div>').join('');
+function render() {
+  const k = S.state + ':' + S.round, fresh = k !== key; key = k;
+  if (S.state === 'lobby') {
+    if (fresh) { show('<div class="card"><h3>کد بازی — برای دوستانت بفرست</h3><div class="code">' + esc(S.code) + '</div><button class="sec" id="cp">کپی کد</button></div><div class="card"><h3>بازیکن‌ها</h3><div id="pls"></div></div><div id="ctl"></div>');
+      $('cp').onclick = async () => { try { await navigator.clipboard.writeText(S.code); $('cp').textContent = 'کپی شد ✓'; } catch (e) { msg('کد را دستی کپی کن.'); } }; }
+    $('pls').innerHTML = plist(p => p.host ? 'میزبان' : '');
+    ctl(S.host ? '<button class="pri" id="go" style="width:100%"' + (S.players.length < 2 ? ' disabled' : '') + '>شروع بازی</button>' + (S.players.length < 2 ? '<p class="hint">حداقل ۲ نفر لازم است.</p>' : '') : '<p class="hint">منتظر شروع میزبان…</p>');
+  } else if (S.state === 'play') {
+    const mine = (S.answers || [])[0];
+    if (fresh) {
+      show(headBar() + (mine ? '<div class="card">' + S.cats.map((c, i) => '<label>' + esc(c) + '<input id="f' + i + '" maxlength="40" autocomplete="off" value="' + esc(mine.a[i] || '') + '"></label>').join('') + '</div><button class="pri" id="stp">استپ ✋</button><p class="hint">وقتی همه را پر کردی «استپ» بزن.</p>' : '<p class="hint">از دور بعد وارد بازی می‌شوی.</p>'));
+      if (mine) {
+        const chk = () => { let all = true; S.cats.forEach((c, i) => { const e = $('f' + i), g = good(e.value); e.className = !e.value.trim() ? '' : g ? 'ok' : 'no'; all = all && g; }); $('stp').disabled = !all; };
+        chk(); $('v').oninput = () => { chk(); clearTimeout(saveT); saveT = setTimeout(() => { if (S.state === 'play') save(false); }, 500); };
+        $('stp').onclick = async () => { $('stp').disabled = true; const r = await save(true); if (r && r.error) msg(r.error); now(); };
+      }
+    }
+    tick();
+  } else if (S.state === 'vote') {
+    if (fresh) { show(headBar() + '<p class="hint">' + (S.stopper ? esc(S.stopper) + ' استپ زد. ' : 'وقت تمام شد. ') + 'روی جواب‌های غلط بزن تا رد شوند (با رأی بیش از نصف).</p><div id="vl" style="display:flex;flex-direction:column;gap:12px"></div><div id="ctl"></div>'); }
+    const V = S.votes || [];
+    $('vl').innerHTML = S.cats.map((c, i) => '<div class="card"><h3>' + esc(c) + '</h3>' + (S.answers || []).map(a => { const v = V.find(x => x.t === a.u && x.c === i), w = a.a[i] || '', ok = good(w);
+      return '<button class="an' + (v && v.mine ? ' bad' : '') + (ok ? '' : ' zero') + '" data-t="' + a.u + '" data-c="' + i + '" data-m="' + (v && v.mine ? 1 : 0) + '"' + (a.u === S.me || !ok ? ' aria-disabled="true"' : '') + '><b>' + esc(w || '—') + '</b><small>' + esc(a.name) + '</small><em>' + (v ? '✕ ' + fd(v.n) : '') + '</em></button>'; }).join('') + '</div>').join('');
+    $('vl').onclick = async e => { const b = e.target.closest('.an'); if (!b || b.getAttribute('aria-disabled')) return; await api('nf_vote', { gid, tgt: +b.dataset.t, c: +b.dataset.c, bad: b.dataset.m !== '1' }); now(); };
+    const meP = S.players.find(p => p.id === S.me), wait = S.players.filter(p => p.inround && p.on && !p.ready).length;
+    ctl(meP.inround && !meP.ready ? '<button class="pri" id="rd" style="width:100%">تأیید رأی‌هایم</button>' : '<p class="hint">منتظر ' + fd(wait) + ' نفر…</p>');
+    tick();
+  } else {
+    if (fresh) show('<div class="card"><h3 id="rt"></h3><div id="pls"></div></div><div id="ctl"></div><div id="rs" style="display:flex;flex-direction:column;gap:12px"></div>');
+    const end = S.state === 'end', best = Math.max(...S.players.map(p => p.score));
+    $('rt').textContent = end ? '🏆 برنده: ' + S.players.filter(p => p.score === best).map(p => p.name).join(' و ') : 'امتیازها — دور ' + fd(S.round) + ' از ' + fd(S.rounds);
+    const rp = id => { const a = (S.answers || []).find(x => x.u === id); return a && a.pts ? Object.values(a.pts).reduce((s, n) => s + n, 0) : 0; };
+    $('pls').innerHTML = plist(p => '+' + fd(rp(p.id)) + ' · جمع ' + fd(p.score));
+    $('rs').innerHTML = S.cats.map((c, i) => '<div class="card"><h3>' + esc(c) + ' — حرف «' + esc(S.letter) + '»</h3>' + (S.answers || []).map(a => { const n = a.pts ? a.pts[i] || 0 : 0; return '<div class="an' + (n ? '' : ' zero') + '"><b>' + esc(a.a[i] || '—') + '</b><small>' + esc(a.name) + '</small><em>' + fd(n) + '</em></div>'; }).join('') + '</div>').join('');
+    ctl(S.host ? '<button class="pri" id="go" style="width:100%">' + (end ? 'بازی دوباره' : 'دور بعد') + '</button>' : '<p class="hint">' + (end ? 'بازی تمام شد.' : 'منتظر میزبان برای دور بعد…') + '</p>');
+  }
+}
+const headBar = () => '<div class="top"><div class="letter">' + esc(S.letter) + '</div><span>دور ' + fd(S.round) + ' از ' + fd(S.rounds) + '</span><div class="tm" id="tm"></div></div>';
+const tick = () => { const t = $('tm'); if (t) { t.textContent = fd(S.left); t.classList.toggle('low', S.left <= 10); } };
+function ctl(h) { const c = $('ctl'); if (c._h === h) return; c._h = h; c.innerHTML = h;
+  if ($('go')) $('go').onclick = async () => { $('go').disabled = true; const r = await api('nf_next', { gid }); if (r && !r.ok) msg(r.error); c._h = ''; now(); };
+  if ($('rd')) $('rd').onclick = async () => { $('rd').disabled = true; await api('nf_ready', { gid }); c._h = ''; now(); }; }
+$('leave').onclick = async () => { if (!confirm('از بازی خارج می‌شوی؟')) return; stop(); await api('nf_leave', { gid }); quit(); };
+$('back').onclick = () => { if (view === 'hub') location.href = 'index.html'; else hub(); };
+hub();
+</script>
+</body>
+</html>
