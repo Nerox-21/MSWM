@@ -71,7 +71,8 @@ function stop() { run++; clearTimeout(timer); }
 function hub() {
   view = 'hub'; stop(); $('title').textContent = 'سرگرمی'; $('leave').hidden = true;
   show('<button class="card game" id="gNf"><i>✍️</i><span><b>اسم‌فامیل</b><small>با دوستانت، ۲ تا ۱۲ نفر</small></span></button>' +
-    '<button class="card game" disabled><i>♟️</i><span><b>شطرنج</b><small>به‌زودی</small></span></button>');
+    '<button class="card game" id="gCh"><i>♟️</i><span><b>شطرنج</b><small>با دوستت، با کامپیوتر یا روی یک گوشی</small></span></button>');
+  $('gCh').onclick = () => { location.href = 'chess.html'; };
   $('gNf').onclick = () => { if (!tok) return auth(); if (gid) return enter(gid); setup(); };
 }
 function auth() {
