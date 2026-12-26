@@ -42,7 +42,15 @@ input{background:var(--night);border:1px solid var(--line);border-radius:12px;pa
 .sq.hint.cap::after{width:92%;height:92%;background:none;border:4px solid rgba(15,30,43,.38)}
 .co{position:absolute;font:700 9px sans-serif;opacity:.65;color:#3b2a1d;pointer-events:none}.co.f{right:2px;bottom:0}.co.r{left:2px;top:0}.sq.d .co{color:#f4ead5}
 #st{text-align:center;font-weight:600;min-height:1.75em}
-#mv{direction:ltr;display:flex;gap:4px 10px;overflow-x:auto;font:600 .8rem ui-monospace,monospace;color:var(--mute);white-space:nowrap;min-height:1.4em}
+#mv{direction:ltr;max-height:190px;overflow-y:auto;background:var(--deep);border:1px solid var(--line);border-radius:14px;font:600 .9rem ui-monospace,monospace}
+#mv:empty{display:none}
+#mv .r{display:grid;grid-template-columns:44px 1fr 1fr;gap:4px;padding:2px 6px;align-items:center}
+#mv .r:nth-child(odd){background:rgba(255,255,255,.04)}
+#mv .r span{color:var(--mute);text-align:center}
+#mv button{padding:4px;border-radius:8px;text-align:center}
+#mv button.on{background:var(--lake);color:#06201d}
+#live{display:none;background:var(--sun);color:#2a1d00;font-weight:800;border-radius:14px;padding:8px}
+#bd.past{box-shadow:0 0 0 3px var(--sun)}
 #msg{color:var(--sun);text-align:center;font-size:.86rem}
 #msg:empty{display:none}
 .hint-t{color:var(--mute);font-size:.8rem;text-align:center}
@@ -233,8 +241,11 @@ function build(g) {
 }
 function screen() {
   view = 'game'; $('flip').hidden = false;
-  show('<div class="pbar" id="pT"></div><div id="bd"></div><div class="pbar" id="pB"></div><div id="st" aria-live="polite"></div><div id="mv"></div><div class="row" id="ctl"></div>');
-  $('bd').onclick = e => { const q = e.target.closest('.sq'); if (q) tap(+q.dataset.i); };
+  show('<div class="pbar" id="pT"></div><div id="bd"></div><div class="pbar" id="pB"></div><div id="st" aria-live="polite"></div><button id="live">بازگشت به وضعیت فعلی بازی ↩</button><div id="mv"></div><div class="row" id="ctl"></div>');
+  $('bd').onclick = e => { const q = e.target.closest('.sq'); if (!q) return; if (G.view != null) return msg('داری حرکت‌های قبلی را می‌بینی؛ برای بازی «بازگشت» را بزن.'); tap(+q.dataset.i); };
+  $('mv').onclick = e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n; G.view = n === G.states.length - 1 ? null : n; G.sel = -1; closeDlg(); render(); };
+  $('live').onclick = () => { G.view = null; render(); };
+  if (G) G.shown = -1;
 }
 function start(g) { stop(); G = g; G.flip = G.mode === 'cpu' && G.me === 'b'; G.sel = -1; build(G); if (G.mode !== 'two' || !G.over) G.over = verdict(G.s, G.keys); screen(); render(); cpuTurn(); }
 function online(id) { stop(); store.set(GK, id); G = { mode: 'net', id, moves: [], sel: -1, wait: true }; view = 'game'; $('flip').hidden = true; show('<p class="hint-t">در حال اتصال…</p>'); poll(run); }
@@ -257,7 +268,7 @@ function apply(r) {
     return;
   }
   if (fresh || prevState === 'wait') { G.wait = false; G.flip = r.me === 'b'; screen(); }
-  if (changed) { G.moves = r.moves || []; G.sel = -1; closeDlg(); build(G); if (!fresh && G.moves.length && navigator.vibrate && (G.s.w ? 'w' : 'b') === G.me) navigator.vibrate(60); }
+  if (changed) { if ((r.moves || []).length < G.moves.length && r.state === 'play') G.view = null; G.moves = r.moves || []; G.sel = -1; closeDlg(); build(G); if (!fresh && G.moves.length && navigator.vibrate && (G.s.w ? 'w' : 'b') === G.me) navigator.vibrate(60); }
   render(); if (changed && G.bad) msg('یک حرکت نامعتبر از طرف مقابل رسید.');
 }
 const myTurn = () => G && !G.over && !G.bad && (G.mode === 'two' || (G.s.w ? 'w' : 'b') === G.me) && (G.mode !== 'net' || (G.state === 'play' && !G.sending));
@@ -280,7 +291,7 @@ async function move(m) {
   const r = await api('ch_move', { gid: G.id, ply, mv: uci(m), res: v ? v.res : null, rsn: v ? v.why : null });
   if (my !== run) return; G.sending = false;
   if (!r || !r.ok) msg('حرکت ثبت نشد؛ دوباره امتحان کن.');
-  clearTimeout(pollT); run++; G.moves = []; G.state = ''; poll(run);
+  clearTimeout(pollT); run++; G.state = ''; if (!r || !r.ok) G.moves = G.moves.slice(0, ply); build(G); poll(run);
 }
 function cpuTurn() {
   if (!G || G.mode !== 'cpu' || G.over || (G.s.w ? 'w' : 'b') === G.me) return;
@@ -301,8 +312,9 @@ function clock(c) {
 setInterval(() => { if (view !== 'game' || !G || !G.mins || !$('bd')) return; for (const c of ['w', 'b']) { const e = $('ck' + c), k = clock(c); if (e && k) { e.textContent = k.t; e.classList.toggle('low', k.low); } } }, 250);
 function render() {
   if (!$('bd')) return;
-  const s = G.s, order = [...Array(64).keys()]; if (G.flip) order.reverse();
-  const lm = G.last ? [G.last.slice(0, 2), G.last.slice(2, 4)] : [], hints = G.sel >= 0 ? legal(s).filter(m => m.f === G.sel).map(m => m.t) : [], king = inCheck(s, s.w) ? s.b.indexOf(s.w ? 'K' : 'k') : -1;
+  if (G.view != null && G.view >= G.states.length - 1) G.view = null;
+  const past = G.view != null, cur = past ? G.view : G.states.length - 1, s = G.states[cur], order = [...Array(64).keys()]; if (G.flip) order.reverse();
+  const lu = cur ? G.moves[cur - 1] : null, lm = lu ? [lu.slice(0, 2), lu.slice(2, 4)] : [], hints = G.sel >= 0 ? legal(s).filter(m => m.f === G.sel).map(m => m.t) : [], king = inCheck(s, s.w) ? s.b.indexOf(s.w ? 'K' : 'k') : -1;
   $('bd').innerHTML = order.map((i, n) => {
     const p = s.b[i], n2 = sqn(i);
     return '<div class="sq ' + (((i >> 3) + i) & 1 ? 'd' : 'l') + (lm.includes(n2) ? ' last' : '') + (G.sel === i ? ' sel' : '') + (king === i ? ' chk' : '') + (hints.includes(i) ? ' hint' + (p !== '.' ? ' cap' : '') : '') + '" data-i="' + i + '" aria-label="' + n2 + '">' +
@@ -313,11 +325,14 @@ function render() {
     const mine = G.taken.filter(p => isW(p) !== (c === 'w')).sort((a, b) => VAL[a.toLowerCase()] - VAL[b.toLowerCase()]), k = clock(c);
     return '<div class="nm"><b>' + (c === 'w' ? '⚪ ' : '⚫ ') + esc(name) + '</b><div class="cap">' + mine.map(PC).join('') + '</div></div>' + (k ? '<span class="clk' + (k.low ? ' low' : '') + '" id="ck' + c + '">' + k.t + '</span>' : '');
   };
-  const top = G.flip ? 'w' : 'b', bot = G.flip ? 'b' : 'w', turn = s.w ? 'w' : 'b';
+  const top = G.flip ? 'w' : 'b', bot = G.flip ? 'b' : 'w', turn = G.s.w ? 'w' : 'b';
+  $('bd').classList.toggle('past', past); $('live').style.display = past ? 'block' : 'none';
   $('pT').innerHTML = bar(top); $('pB').innerHTML = bar(bot);
   $('pT').classList.toggle('turn', !G.over && turn === top); $('pB').classList.toggle('turn', !G.over && turn === bot);
-  $('st').textContent = overText() || (G.mode === 'two' ? 'نوبت ' + (s.w ? 'سفید' : 'سیاه') : turn === G.me ? 'نوبت توست' : G.mode === 'cpu' ? 'کامپیوتر فکر می‌کند…' : 'نوبت حریف') + (king >= 0 ? ' — کیش!' : '');
-  $('mv').innerHTML = G.san.map((t, i) => (i % 2 ? '' : '<span>' + (i / 2 + 1) + '.</span>') + '<span style="color:var(--mist)">' + t + '</span>').join(''); $('mv').scrollLeft = 1e5;
+  $('st').textContent = past ? 'در حال دیدن حرکت ' + fd(cur) + ' از ' + fd(G.states.length - 1) : overText() || (G.mode === 'two' ? 'نوبت ' + (G.s.w ? 'سفید' : 'سیاه') : turn === G.me ? 'نوبت توست' : G.mode === 'cpu' ? 'کامپیوتر فکر می‌کند…' : 'نوبت حریف') + (inCheck(G.s, G.s.w) ? ' — کیش!' : '');
+  const cell = i => i < G.san.length ? '<button data-n="' + (i + 1) + '"' + (cur === i + 1 ? ' class="on"' : '') + '>' + G.san[i] + '</button>' : '<i></i>';
+  let rows = ''; for (let i = 0; i < G.san.length; i += 2) rows += '<div class="r"><span>' + (i / 2 + 1) + '.</span>' + cell(i) + cell(i + 1) + '</div>';
+  const mv = $('mv'), top0 = mv.scrollTop; mv.innerHTML = rows; if (G.shown !== G.san.length && !past) mv.scrollTop = 1e6; else mv.scrollTop = top0; G.shown = G.san.length;
   controls();
 }
 function controls() {
@@ -335,7 +350,7 @@ function controls() {
   if ($('ng')) $('ng').onclick = () => { if (!G.over && G.moves.length && !confirm('این بازی کنار گذاشته شود؟')) return; store.set(LK, null); menu(); };
   if ($('un')) $('un').onclick = () => {
     let n = G.mode === 'cpu' ? ((G.s.w ? 'w' : 'b') === G.me ? 2 : 1) : 1; if (G.moves.length < n) return;
-    stop(); G.moves = G.moves.slice(0, -n); store.set(LK, { mode: G.mode, me: G.me, lvl: G.lvl, moves: G.moves }); G.sel = -1; build(G); render(); cpuTurn();
+    stop(); G.view = null; G.moves = G.moves.slice(0, -n); store.set(LK, { mode: G.mode, me: G.me, lvl: G.lvl, moves: G.moves }); G.sel = -1; build(G); render(); cpuTurn();
   };
 }
 $('flip').onclick = () => { if (G && $('bd')) { G.flip = !G.flip; render(); } };
